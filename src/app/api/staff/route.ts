@@ -7,7 +7,7 @@ import { createClient } from "@supabase/supabase-js";
  */
 export async function POST(req: Request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const service = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
   if (!url || !service) return Response.json({ error: "Server is not configured" }, { status: 500 });
 
   const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");

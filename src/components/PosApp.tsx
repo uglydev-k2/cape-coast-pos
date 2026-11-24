@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { PosProvider, usePos } from "./PosProvider";
 import { Button, Field, Notice, inputClass } from "./ui";
 import { describeError, toPosError } from "@/lib/api";
+import { supabaseConfigured } from "@/lib/supabase";
 import { SellScreen } from "./SellScreen";
 import { StockScreen } from "./StockScreen";
 import { ReceiptsScreen } from "./ReceiptsScreen";
@@ -14,10 +15,24 @@ export type Tab = "sell" | "stock" | "receipts" | "shift" | "more";
 const TAB_KEY = "ccpos.tab";
 
 export default function PosApp() {
+  if (!supabaseConfigured()) return <NotConfigured />;
   return (
     <PosProvider>
       <Root />
     </PosProvider>
+  );
+}
+
+/** Shown when the app was built without the Supabase settings, instead of crashing the build. */
+function NotConfigured() {
+  return (
+    <main className="mx-auto max-w-md space-y-4 p-6">
+      <p className="text-sm font-bold uppercase tracking-widest text-brand">Cape Coast POS</p>
+      <h1 className="text-2xl font-extrabold">This copy of the app is not connected to a database</h1>
+      <Notice tone="warn">
+        Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) for this deployment, then build it again.
+      </Notice>
+    </main>
   );
 }
 
