@@ -27,7 +27,7 @@ export default function PosApp() {
 function NotConfigured() {
   return (
     <main className="mx-auto max-w-md space-y-4 p-6">
-      <p className="text-sm font-bold uppercase tracking-widest text-brand">Cape Coast POS</p>
+      <p className="text-sm font-bold uppercase tracking-widest text-brand">Tilla</p>
       <h1 className="text-2xl font-extrabold">This copy of the app is not connected to a database</h1>
       <Notice tone="warn">
         Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) for this deployment, then build it again.
@@ -46,7 +46,7 @@ function Root() {
   if (phase === "loading") {
     return (
       <main className="flex min-h-dvh items-center justify-center p-6" aria-busy="true">
-        <p className="text-lg font-semibold text-muted">Opening Cape Coast POS…</p>
+        <p className="text-lg font-semibold text-muted">Opening Tilla…</p>
       </main>
     );
   }
@@ -127,7 +127,7 @@ function Shell() {
     <div className="flex min-h-dvh flex-col md:flex-row">
       {/* Side rail on wide screens */}
       <nav aria-label="Main" className="no-print sticky top-0 hidden h-dvh w-24 shrink-0 flex-col gap-1 bg-brand p-2 text-brand-ink md:flex">
-        <div className="mb-3 px-1 pt-2 text-center text-xs font-bold leading-tight">Cape Coast POS</div>
+        <div className="mb-3 px-1 pt-2 text-center text-xs font-bold leading-tight">Tilla</div>
         {TABS.map((t) => (
           <NavButton key={t.id} t={t} active={tab === t.id} onClick={() => setTab(t.id)} badge={t.id === "shift" ? counts.conflicts : 0} rail />
         ))}
@@ -136,7 +136,7 @@ function Shell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="no-print sticky top-0 z-30 bg-paper">
           <div className="flex items-center justify-between gap-2 bg-brand px-4 py-2 text-brand-ink md:hidden">
-            <span className="truncate font-bold">{shop?.name ?? "Cape Coast POS"}</span>
+            <span className="truncate font-bold">{shop?.name ?? "Tilla"}</span>
             <span className="shrink-0 text-sm opacity-90">
               {me?.display_name} · {shift ? "shift open" : "no shift"}
             </span>
@@ -227,7 +227,7 @@ function SignIn({ bootError }: { bootError: string | null }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 p-6">
       <div>
-        <p className="text-sm font-bold uppercase tracking-widest text-brand">Cape Coast POS</p>
+        <p className="text-sm font-bold uppercase tracking-widest text-brand">Tilla</p>
         <h1 className="mt-1 text-3xl font-extrabold">{mode === "in" ? "Sign in to your shop" : "Create an owner account"}</h1>
         <p className="mt-2 text-muted">Sign in once with internet. After that, this phone can keep selling when the network drops.</p>
       </div>

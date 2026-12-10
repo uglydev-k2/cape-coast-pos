@@ -1,4 +1,4 @@
-/* Cape Coast POS service worker: lets the installed app reopen with no network.
+/* Tilla service worker: lets the installed app reopen with no network.
  * - Page navigations: network first (fresh app when online), cached app shell when offline.
  * - /_next/static assets: cache first (file names are content-hashed).
  * - Supabase API and /api/* are never cached: sales data lives in IndexedDB, not here.

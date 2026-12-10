@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Cape Coast POS",
-    short_name: "CC POS",
+    name: "Tilla",
+    short_name: "Tilla",
     description: "Point of sale for provision stores: sell by the piece or carton, cash or MoMo, works offline.",
     start_url: "/",
     scope: "/",

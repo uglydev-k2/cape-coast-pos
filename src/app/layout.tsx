@@ -2,10 +2,10 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Cape Coast POS",
+  title: "Tilla",
   description: "Mobile point of sale for provision stores and small wholesale shops.",
-  applicationName: "Cape Coast POS",
-  appleWebApp: { capable: true, title: "CC POS", statusBarStyle: "default" },
+  applicationName: "Tilla",
+  appleWebApp: { capable: true, title: "Tilla", statusBarStyle: "default" },
   icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
 };
 

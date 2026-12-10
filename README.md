@@ -1,6 +1,6 @@
-# Cape Coast POS
+# Tilla
 
-A mobile-first point of sale for provision stores and small wholesale shops in Cape Coast, Ghana. It runs on one phone at the counter. Goods are received by the carton and sold by the piece, pack or carton, paid in cash or Mobile Money. The drawer is reconciled at closing, and selling keeps working when the network drops.
+Tilla is a mobile-first point of sale for provision stores and small wholesale shops in Cape Coast, Ghana. It runs on one phone at the counter. Goods are received by the carton and sold by the piece, pack or carton, paid in cash or Mobile Money. The drawer is reconciled at closing, and selling keeps working when the network drops.
 
 - **Stack:** Next.js 16 (App Router, TypeScript) · Tailwind CSS 4 · Supabase Auth + PostgreSQL · IndexedDB (`idb`) · a hand-written service worker (installable PWA)
 - **Money:** integer pesewas everywhere, shown as `GH₵12.00`
@@ -14,6 +14,8 @@ Everything runs locally for free: the Supabase CLI runs Postgres and Auth in Doc
 ## 1. Run it locally
 
 Prerequisites: Node 20+ and Docker Desktop (running).
+
+The code lives in the `cape-coast-pos` folder (the project's original working name; Docker container names below still use it).
 
 ```bash
 cd cape-coast-pos

@@ -98,7 +98,7 @@ export function ReceiptView({ r }: { r: Receipt }) {
             </p>
           </div>
         )}
-        <p className="mt-2 text-center text-xs text-muted">Thank you · Cape Coast POS</p>
+        <p className="mt-2 text-center text-xs text-muted">Thank you · Tilla</p>
       </footer>
     </article>
   );

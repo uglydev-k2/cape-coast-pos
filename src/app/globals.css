@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Cape Coast POS — high-contrast, touch-first palette. */
+/* Tilla — high-contrast, touch-first palette. */
 @theme {
   --color-ink: #14201b;
   --color-muted: #4b5a53;
