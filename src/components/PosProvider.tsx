@@ -293,7 +293,11 @@ export function PosProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string) => {
       if (!db) throw new PosError("UNKNOWN", { message: "storage not ready" });
       const { error } = await getSupabase().auth.signInWithPassword({ email, password });
-      if (error) throw new PosError(error.message.includes("fetch") ? "NETWORK" : "BAD_LOGIN", { message: error.message }, error.message.includes("fetch"));
+      if (error) {
+        if (error.code === "email_not_confirmed" || /not confirmed/i.test(error.message))
+          throw new PosError("SIGNUP_FAILED", { message: "Confirm your email first: open the link we sent you, then sign in." });
+        throw new PosError(error.message.includes("fetch") ? "NETWORK" : "BAD_LOGIN", { message: error.message }, error.message.includes("fetch"));
+      }
       let cat;
       try {
         cat = await api.getCatalogue();
