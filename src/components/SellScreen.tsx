@@ -10,6 +10,7 @@ import { changeDue, findShortages } from "@/lib/basket";
 import { checkout } from "@/lib/checkout";
 import { describeError, toPosError, PosError } from "@/lib/api";
 import type { PriceTier, Product, Receipt } from "@/lib/types";
+import { CustomerForm, formatPhone, owesText, shortName } from "./CustomersScreen";
 import type { Tab } from "./PosApp";
 
 export function SellScreen({ goTo }: { goTo: (t: Tab) => void }) {
@@ -294,7 +295,13 @@ function BasketPanel({ onDone }: { onDone: (r: Receipt) => void }) {
         payment:
           method === "cash"
             ? { method: "cash", tendered: tendered ?? undefined }
-            : { method: "momo", momoConfirmed: true, momoReference: state.payment.momoReference.trim() },
+            : method === "credit"
+              ? {
+                  method: "credit",
+                  customer: pos.customers.find((c) => c.id === state.payment.customerId) ?? null,
+                  overLimitOk: !!state.payment.overLimitOk,
+                }
+              : { method: "momo", momoConfirmed: true, momoReference: state.payment.momoReference.trim() },
         shift: pos.shift,
         deviceId: pos.deviceId,
         me: pos.me!,
@@ -312,6 +319,8 @@ function BasketPanel({ onDone }: { onDone: (r: Receipt) => void }) {
       const err = toPosError(e);
       setError(describeError(err));
       if (err instanceof PosError && err.code === "INSUFFICIENT_STOCK") void pos.pullCatalogue();
+      // The server knows a newer balance than this phone: refresh so the limit warning shows it.
+      if (err instanceof PosError && (err.code === "OVER_CREDIT_LIMIT" || err.code === "CUSTOMER_INACTIVE")) void pos.pullCatalogue();
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -385,13 +394,18 @@ function BasketPanel({ onDone }: { onDone: (r: Receipt) => void }) {
       </div>
 
       {!method && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className={`grid gap-2 ${pos.isOwner ? "grid-cols-3" : "grid-cols-2"}`}>
           <Button size="lg" onClick={() => basket.setPayment({ method: "cash" })} disabled={shortages.length > 0}>
             Cash
           </Button>
           <Button size="lg" variant="momo" onClick={() => basket.setPayment({ method: "momo" })} disabled={shortages.length > 0}>
             MoMo
           </Button>
+          {pos.isOwner && (
+            <Button size="lg" variant="accent" onClick={() => basket.setPayment({ method: "credit", overLimitOk: false })} disabled={shortages.length > 0}>
+              Book
+            </Button>
+          )}
         </div>
       )}
 
@@ -432,6 +446,7 @@ function BasketPanel({ onDone }: { onDone: (r: Receipt) => void }) {
       )}
 
       {method === "momo" && <MomoPanel total={total} busy={busy} onComplete={complete} blocked={shortages.length > 0} />}
+      {method === "credit" && <BookPanel total={total} busy={busy} onComplete={complete} blocked={shortages.length > 0} />}
 
       {error && <Notice tone="danger">{error}</Notice>}
     </div>
@@ -508,6 +523,127 @@ function MomoPanel({ total, busy, onComplete, blocked }: { total: number; busy: 
           </Button>
         </>
       )}
+    </div>
+  );
+}
+
+/** Owner only: the customer takes the goods now and pays later. Works offline for customers already on this phone. */
+function BookPanel({ total, busy, onComplete, blocked }: { total: number; busy: boolean; onComplete: () => void; blocked: boolean }) {
+  const { customers, isOwner, online } = usePos();
+  const basket = useBasket();
+  const p = basket.state.payment;
+  const [q, setQ] = useState("");
+  const [adding, setAdding] = useState(false);
+  const chosen = customers.find((c) => c.id === p.customerId) ?? null;
+
+  if (!isOwner) {
+    return <Notice tone="warn">Only the owner can sell on book.</Notice>;
+  }
+
+  const header = (
+    <div className="flex items-center justify-between">
+      <h3 className="font-bold">Book: pay later</h3>
+      <Button size="sm" variant="ghost" onClick={() => basket.setPayment({ method: null, customerId: null, overLimitOk: false })}>
+        Change method
+      </Button>
+    </div>
+  );
+
+  if (adding) {
+    return (
+      <div className="flex flex-col gap-3 rounded-xl border-2 border-accent bg-accent-soft p-3">
+        {header}
+        <CustomerForm
+          onCancel={() => setAdding(false)}
+          onSaved={(c) => {
+            setAdding(false);
+            basket.setPayment({ customerId: c.id, overLimitOk: false });
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (!chosen) {
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const matches = customers
+      .filter((c) => words.every((w) => `${c.name} ${c.phone ?? ""}`.toLowerCase().includes(w)))
+      .sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name))
+      .slice(0, 8);
+    return (
+      <div className="flex flex-col gap-3 rounded-xl border-2 border-accent bg-accent-soft p-3">
+        {header}
+        <p>Who is taking these goods on book?</p>
+        {customers.length > 0 && (
+          <input type="search" aria-label="Find customer" placeholder="Name or phone" className={inputClass} value={q} onChange={(e) => setQ(e.target.value)} />
+        )}
+        <ul className="flex flex-col gap-2" aria-label="Customers">
+          {matches.map((c) => (
+            <li key={c.id}>
+              <button
+                type="button"
+                onClick={() => basket.setPayment({ customerId: c.id, overLimitOk: false })}
+                className="flex min-h-14 w-full items-center justify-between gap-2 rounded-xl border-2 border-line bg-card px-3 text-left hover:border-ink"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate font-bold">{c.name}</span>
+                  <span className="block text-sm text-muted">{formatPhone(c.phone) || "No phone"}</span>
+                </span>
+                <span className="shrink-0 text-right text-sm font-semibold">
+                  {c.active ? owesText(c.balance) : <Badge tone="danger">Book stopped</Badge>}
+                </span>
+              </button>
+            </li>
+          ))}
+          {customers.length > 0 && matches.length === 0 && <li className="text-sm text-muted">No customer matches.</li>}
+        </ul>
+        <Button variant="secondary" onClick={() => setAdding(true)} disabled={!online}>
+          + New customer{online ? "" : " (needs internet)"}
+        </Button>
+      </div>
+    );
+  }
+
+  const after = chosen.balance + total;
+  const over = after > chosen.credit_limit;
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border-2 border-accent bg-accent-soft p-3">
+      {header}
+      <div className="rounded-xl bg-card p-3">
+        <div className="flex items-start justify-between gap-2">
+          <span>
+            <span className="block text-lg font-bold">{chosen.name}</span>
+            <span className="text-sm text-muted">{formatPhone(chosen.phone) || "No phone"}</span>
+          </span>
+          <Button size="sm" variant="ghost" onClick={() => basket.setPayment({ customerId: null, overLimitOk: false })}>
+            Change
+          </Button>
+        </div>
+        <dl className="mt-2 space-y-1 text-base">
+          <div className="flex justify-between"><dt>Owes now</dt><dd className="tabular">{formatGHS(chosen.balance)}</dd></div>
+          <div className="flex justify-between"><dt>This sale</dt><dd className="tabular">+ {formatGHS(total)}</dd></div>
+          <div className="flex justify-between text-lg font-extrabold"><dt>Will owe</dt><dd className="tabular">{formatGHS(after)}</dd></div>
+          <div className="flex justify-between text-sm text-muted"><dt>Credit limit</dt><dd className="tabular">{formatGHS(chosen.credit_limit)}</dd></div>
+        </dl>
+      </div>
+      {!chosen.active ? (
+        <Notice tone="danger">Selling on book to {chosen.name} is stopped. Allow it again from More → Customer book.</Notice>
+      ) : (
+        over && (
+          <>
+            <Notice tone="warn">
+              This takes {chosen.name} {formatGHS(after - chosen.credit_limit)} over their {formatGHS(chosen.credit_limit)} limit.
+            </Notice>
+            <label className="flex min-h-12 items-center gap-3 font-semibold">
+              <input type="checkbox" className="h-6 w-6" checked={!!p.overLimitOk} onChange={(e) => basket.setPayment({ overLimitOk: e.target.checked })} />
+              Sell anyway
+            </label>
+          </>
+        )
+      )}
+      <Button size="lg" variant="accent" onClick={onComplete} disabled={busy || blocked || !chosen.active || (over && !p.overLimitOk)}>
+        {busy ? "Saving…" : `Put ${formatGHS(total)} on ${shortName(chosen.name)}'s book`}
+      </Button>
     </div>
   );
 }

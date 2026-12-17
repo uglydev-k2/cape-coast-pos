@@ -5,6 +5,8 @@ import { Badge, Button, Card, Field, Notice, Segmented, inputClass } from "./ui"
 import { describeError, toPosError } from "@/lib/api";
 import { getSupabase } from "@/lib/supabase";
 import { formatAccra } from "./ReceiptView";
+import { CustomersScreen } from "./CustomersScreen";
+import { formatGHS } from "@/lib/money";
 
 interface Member {
   user_id: string;
@@ -14,7 +16,11 @@ interface Member {
 }
 
 export function MoreScreen() {
-  const { me, shop, isOwner } = usePos();
+  const { me, shop, isOwner, customers } = usePos();
+  const [view, setView] = useState<"main" | "customers">("main");
+  if (view === "customers") return <CustomersScreen onBack={() => setView("main")} />;
+  const owed = customers.reduce((s, c) => s + Math.max(0, c.balance), 0);
+  const owing = customers.filter((c) => c.balance > 0).length;
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-3 md:p-4">
       <h1 className="text-2xl font-extrabold">More</h1>
@@ -30,6 +36,23 @@ export function MoreScreen() {
           )}
         </p>
       </Card>
+      <button
+        type="button"
+        onClick={() => setView("customers")}
+        className="flex min-h-20 w-full items-center justify-between gap-3 rounded-2xl border-2 border-ink/80 bg-card p-4 text-left hover:bg-paper"
+      >
+        <span>
+          <span className="block text-lg font-bold">Customer book</span>
+          <span className="text-sm text-muted">
+            {customers.length === 0
+              ? isOwner
+                ? "Sell on book and keep track of who owes what"
+                : "Take payments for goods bought on book"
+              : `${owing} customer${owing === 1 ? "" : "s"} owe${owing === 1 ? "s" : ""} you`}
+          </span>
+        </span>
+        <span className="tabular shrink-0 text-xl font-extrabold">{customers.length ? formatGHS(owed) : "›"}</span>
+      </button>
       <PhoneCard />
       {isOwner && <ShopCard />}
       {isOwner && <StaffCard />}

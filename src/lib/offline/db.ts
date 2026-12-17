@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
-import type { Catalogue, Me, Product, Receipt, SalePayload, Shift, Shop } from "../types";
+import type { Catalogue, Customer, Me, Product, Receipt, SalePayload, Shift, Shop } from "../types";
 import { PosError } from "../api";
 import { demandByProduct } from "../basket";
 import { productTitle } from "../units";
@@ -89,12 +89,41 @@ export async function saveCatalogue(db: PosDatabase, cat: Catalogue, email?: str
   await kv.put(cat.shop, "shop");
   await kv.put(cat.me, "me");
   await kv.put(cat.open_shift, "open_shift");
+  await kv.put(cat.customers ?? [], "customers");
   await kv.put({ server_time: cat.server_time, synced_at: new Date().toISOString() }, "catalogue_meta");
   if (email) {
     const profile: Profile = { user_id: cat.me.user_id, email, me: cat.me, shop: cat.shop };
     await kv.put(profile, "profile");
   }
   await tx.done;
+}
+
+/**
+ * The customer book as this phone knows it. Book sales still queued on this phone are not on the server yet,
+ * so they are added to the balances here (the same way queued sales are taken off local stock).
+ */
+export async function getCustomers(db: PosDatabase): Promise<Customer[]> {
+  const [list, queued] = await Promise.all([kvGet<Customer[]>(db, "customers"), db.getAll("outbox")]);
+  const owed = new Map<string, number>();
+  for (const i of queued) {
+    const cid = i.payload.payment.method === "credit" ? i.payload.payment.customer_id : undefined;
+    if (!cid) continue;
+    const total = i.payload.lines.reduce((s, l) => s + l.unit_price * l.quantity, 0);
+    owed.set(cid, (owed.get(cid) ?? 0) + total);
+  }
+  return (list ?? []).map((c) => (owed.has(c.id) ? { ...c, balance: c.balance + owed.get(c.id)! } : c));
+}
+
+/** Put one customer (new or edited on the server) into the phone's copy of the book. */
+export async function putCustomer(db: PosDatabase, c: Customer) {
+  const list = (await kvGet<Customer[]>(db, "customers")) ?? [];
+  const i = list.findIndex((x) => x.id === c.id);
+  const clean: Customer = { id: c.id, name: c.name, phone: c.phone, credit_limit: c.credit_limit, note: c.note, active: c.active,
+    created_at: c.created_at, balance: c.balance, last_payment_at: c.last_payment_at, last_credit_at: c.last_credit_at };
+  if (i >= 0) list[i] = clean;
+  else list.push(clean);
+  list.sort((a, b) => a.name.localeCompare(b.name));
+  await kvSet(db, "customers", list);
 }
 
 export async function getOpenShift(db: PosDatabase) {

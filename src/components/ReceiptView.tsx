@@ -76,6 +76,15 @@ export function ReceiptView({ r }: { r: Receipt }) {
               <span className="tabular">{formatGHS(r.payment.change_given)}</span>
             </div>
           </>
+        ) : r.payment.method === "credit" ? (
+          <div className="mt-1 rounded-lg bg-warn-soft p-2 font-sans text-sm">
+            <p className="font-bold">On book{r.customer ? ` · ${r.customer.name}` : ""}: to be paid later</p>
+            {r.customer && r.status === "completed" && (
+              <p>
+                {r.customer.name} owes <strong className="tabular">{formatGHS(r.customer.balance)}</strong> in total
+              </p>
+            )}
+          </div>
         ) : (
           <div className="flex justify-between">
             <span>MoMo (confirmed)</span>

@@ -64,7 +64,7 @@ Open <http://127.0.0.1:3000>. For quick UI work without offline reopen, use `npm
 | Owner   | `owner@demo.ccpos.test`   | `demo-owner-2026`   |
 | Cashier | `cashier@demo.ccpos.test` | `demo-cashier-2026` |
 
-The demo shop is **Auntie Esi's Provisions (DEMO)**. It has 13 products with different pack sizes: water 500 ml (bottle / pack of 6 / carton of 24), water 1.5 L (carton of 12), sachet water (bag of 30), malt drink, cream crackers (carton of 20), shortbread (box of 36), noodles (box of 40), evaporated milk (carton of 48), tomato paste (box of 50), rice, oil, bar soap (box of 36) and toilet tissue (pack of 10 / bale of 40). Demo data is isolated by `shops.is_demo`. The seed refuses to run against a non-local Supabase unless `ALLOW_REMOTE_SEED=1`.
+The demo shop is **Auntie Esi's Provisions (DEMO)**. It has 13 products with different pack sizes: water 500 ml (bottle / pack of 6 / carton of 24), water 1.5 L (carton of 12), sachet water (bag of 30), malt drink, cream crackers (carton of 20), shortbread (box of 36), noodles (box of 40), evaporated milk (carton of 48), tomato paste (box of 50), rice, oil, bar soap (box of 36) and toilet tissue (pack of 10 / bale of 40). The credit book has three regulars with history: **Auntie Ama (fish seller)** and **Kwesi the carpenter** owe money, **Mama Efua** is paid up. Demo customers have no phone numbers on purpose, so a WhatsApp reminder can never reach a real person; add your own number to one of them to show a reminder. Demo data is isolated by `shops.is_demo`. The seed refuses to run against a non-local Supabase unless `ALLOW_REMOTE_SEED=1`.
 
 A real shop starts with **"Create an owner account"** on the sign-in screen, then **Set up your shop**. Cashier logins are added by the owner under **More → Staff access**.
 
@@ -82,6 +82,12 @@ A real shop starts with **"Create an owner account"** on the sign-in screen, the
 6. Sign in as the **owner** → **Stock** → **Receive delivery** → Bottled Water 500 ml → **carton of 24** → quantity 3 shows **"3 cartons × 24 = 72 bottles added"**.
 
 For MoMo, choose **MoMo** → **Customer is sending — wait for it**. You can now leave the app or reload: the basket and the "waiting" state survive, and nothing is recorded yet. Then **✓ Money received in shop wallet** (the reference is optional).
+
+### Selling on book (credit)
+
+Sign in as the **owner** and open a shift. Add items, open the basket and choose **Book** (cashiers do not see this button). Pick **Kwesi the carpenter**: he owes GH₵79.00 against a GH₵100.00 limit, so a box of noodles shows the over-limit warning and the button stays off until you tick **Sell anyway**. The receipt says what he now owes.
+
+**More → Customer book** lists who owes what. Open a customer to see every book sale and payment, **Record payment** (cash or MoMo, part payments allowed; cashiers can do this too) or send a **WhatsApp reminder**. Cash payments show on the Shift screen and are counted in the expected cash; book sales are listed separately because no money was taken.
 
 ### Offline sale and lost-reply retry
 
@@ -169,7 +175,8 @@ npm run build
 - **Reversals:** at most once per sale (`unique (sale_id)`).
   - A *duplicate* restores stock and pays nothing out. If it happens in the same shift, the sale drops out of that shift's takings.
   - A *return* records the refund amount, the method (cash out of the drawer, or MoMo), and whether the goods came back to stock.
-- **Shifts:** at most one open shift per shop (partial unique index), bound to one phone (`device_id`). Expected cash = float + cash sales − cash refunds + cash in − withdrawals. On close the totals are written once, and a trigger refuses any later update. Sale lines, payments, stock movements, reversals and cash movements are immutable.
+- **Credit book:** `customers` and `customer_payments` (repayments cannot be edited or deleted). A balance is never stored: it is completed book sales minus repayments. Only the owner can sell on book (`complete_sale` with method `credit`) or add and edit customers (`save_customer`); any member can `record_customer_payment`, which needs the open shift and refuses more than is owed. The credit limit is a warning the owner can override (`over_limit_ok`). Reversing a book sale clears the debt and refunds nothing. Book sales work offline for customers already on the phone; adding customers and recording payments need internet.
+- **Shifts:** at most one open shift per shop (partial unique index), bound to one phone (`device_id`). Expected cash = float + cash sales + cash book payments − cash refunds + cash in − withdrawals. On close the totals are written once, and a trigger refuses any later update. Sale lines, payments, stock movements, reversals and cash movements are immutable.
 
 ### Phone (`src/lib/offline`, `src/lib/checkout.ts`)
 
@@ -207,7 +214,6 @@ These were exercised in a desktop browser at a 375 × 812 phone viewport, not on
 - Split payments (part cash, part MoMo)
 - Partial returns (by line and quantity)
 - Supplier purchasing and cost prices / margins
-- Customer credit ("book" sales)
 - Automatic MoMo verification via a provider API
 - Multi-branch management and multiple checkout phones per shop
 - Printed / shared receipts (Bluetooth printer, WhatsApp)

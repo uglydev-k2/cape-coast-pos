@@ -3,12 +3,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { PosApi, PosError, describeError, toPosError } from "@/lib/api";
 import { getSupabase } from "@/lib/supabase";
 import {
-  clearLocalSession, getDeviceId, getOpenShift, getProducts, kvGet, kvSet, outboxCounts, openPosDb, saveCatalogue,
+  clearLocalSession, getCustomers, getDeviceId, getOpenShift, getProducts, kvGet, kvSet, outboxCounts, openPosDb, saveCatalogue,
   type PosDatabase, type Profile,
 } from "@/lib/offline/db";
 import { syncOutbox, type SyncResult } from "@/lib/offline/sync";
 import { BASKET_KEY } from "@/lib/basketStore";
-import type { Me, Product, Shift, Shop } from "@/lib/types";
+import type { Customer, Me, Product, Shift, Shop } from "@/lib/types";
 
 export type Phase = "loading" | "signed_out" | "no_shop" | "app";
 
@@ -29,6 +29,8 @@ interface PosContextValue {
   shop: Shop | null;
   isOwner: boolean;
   products: Product[];
+  /** The credit book as this phone knows it (balances include book sales still queued here). */
+  customers: Customer[];
   shift: Shift | null;
   counts: { pending: number; conflicts: number };
   /** Effective connectivity: browser online AND offline practice switched off. */
@@ -82,6 +84,7 @@ export function PosProvider({ children }: { children: ReactNode }) {
   const [deviceId, setDeviceId] = useState("");
   const [profile, setProfile] = useState<Profile | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
   const [shift, setShift] = useState<Shift | null>(null);
   const [counts, setCounts] = useState({ pending: 0, conflicts: 0 });
   const [networkOnline, setNetworkOnline] = useState(true);
@@ -110,14 +113,16 @@ export function PosProvider({ children }: { children: ReactNode }) {
 
   const refreshLocal = useCallback(async () => {
     if (!db) return;
-    const [p, s, c, meta, prof] = await Promise.all([
+    const [p, s, c, meta, prof, cust] = await Promise.all([
       getProducts(db),
       getOpenShift(db),
       outboxCounts(db),
       kvGet<{ synced_at: string }>(db, "catalogue_meta"),
       kvGet<Profile>(db, "profile"),
+      getCustomers(db),
     ]);
     setProducts(p);
+    setCustomers(cust);
     setShift(s);
     setCounts(c);
     setCatalogueSyncedAt(meta?.synced_at ?? null);
@@ -353,6 +358,7 @@ export function PosProvider({ children }: { children: ReactNode }) {
     }
     setProfile(null);
     setProducts([]);
+    setCustomers([]);
     setShift(null);
     setPhase("signed_out");
   }, [db]);
@@ -367,7 +373,7 @@ export function PosProvider({ children }: { children: ReactNode }) {
 
   const value: PosContextValue = {
     phase, db, api, deviceId, profile, me: profile?.me ?? null, shop: profile?.shop ?? null,
-    isOwner: profile?.me.role === "owner", products, shift, counts, online, networkOnline, serverReachable, noteReachable, practiceOffline,
+    isOwner: profile?.me.role === "owner", products, customers, shift, counts, online, networkOnline, serverReachable, noteReachable, practiceOffline,
     setPracticeOffline, dropNextReply, setDropNextReply, syncing, syncMessage, catalogueSyncedAt, bootError,
     refreshLocal, pullCatalogue, syncNow, signIn, signUp, signOut, onShopCreated, toast, toasts, dismissToast,
   };

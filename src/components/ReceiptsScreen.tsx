@@ -77,6 +77,7 @@ export function ReceiptsScreen() {
 
   const cash = rows.filter((r) => r.status === "completed" && r.payment_method === "cash").reduce((s, r) => s + r.total, 0);
   const momo = rows.filter((r) => r.status === "completed" && r.payment_method === "momo").reduce((s, r) => s + r.total, 0);
+  const book = rows.filter((r) => r.status === "completed" && r.payment_method === "credit").reduce((s, r) => s + r.total, 0);
 
   return (
     <div className="mx-auto max-w-3xl space-y-3 p-3 md:p-4">
@@ -85,10 +86,10 @@ export function ReceiptsScreen() {
         <input type="search" aria-label="Receipt number or code" placeholder="Receipt # or code" className={inputClass} value={q} onChange={(e) => setQ(e.target.value)} />
         <input type="date" aria-label="Business date" className={inputClass} value={date} onChange={(e) => setDate(e.target.value)} disabled={!!q.trim()} />
       </div>
-      <Segmented label="Payment method" value={method} onChange={setMethod} options={[{ value: "all", label: "All" }, { value: "cash", label: "Cash" }, { value: "momo", label: "MoMo" }]} />
+      <Segmented label="Payment method" value={method} onChange={setMethod} options={[{ value: "all", label: "All" }, { value: "cash", label: "Cash" }, { value: "momo", label: "MoMo" }, { value: "credit", label: "Book" }]} />
       {note && <Notice tone="warn">{note}</Notice>}
       <p className="text-sm text-muted" aria-live="polite">
-        {loading ? "Loading…" : `${rows.length} receipt${rows.length === 1 ? "" : "s"} · cash ${formatGHS(cash)} · MoMo ${formatGHS(momo)} (excluding reversed)`}
+        {loading ? "Loading…" : `${rows.length} receipt${rows.length === 1 ? "" : "s"} · cash ${formatGHS(cash)} · MoMo ${formatGHS(momo)}${book ? ` · on book ${formatGHS(book)}` : ""} (excluding reversed)`}
       </p>
       <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card">
         {rows.map((r) => (
@@ -108,7 +109,7 @@ export function ReceiptsScreen() {
               </span>
               <span className="text-right">
                 <span className={`tabular block text-lg font-extrabold ${r.status === "reversed" ? "line-through opacity-60" : ""}`}>{formatGHS(r.total)}</span>
-                <Badge tone={r.payment_method === "momo" ? "momo" : "neutral"}>{r.payment_method === "momo" ? "MoMo" : "Cash"}</Badge>
+                <Badge tone={r.payment_method === "momo" ? "momo" : r.payment_method === "credit" ? "warn" : "neutral"}>{r.payment_method === "momo" ? "MoMo" : r.payment_method === "credit" ? "Book" : "Cash"}</Badge>
               </span>
             </button>
           </li>
@@ -181,7 +182,8 @@ function ReverseForm({ receipt, onClose, onDone }: { receipt: Receipt; onClose: 
   const [kind, setKind] = useState<"duplicate" | "return">("duplicate");
   const [reason, setReason] = useState("");
   const [refund, setRefund] = useState(toCedisInput(receipt.total));
-  const [refundMethod, setRefundMethod] = useState<"cash" | "momo" | "none">(receipt.payment_method);
+  const [refundMethod, setRefundMethod] = useState<"cash" | "momo" | "none">(receipt.payment_method === "credit" ? "none" : receipt.payment_method);
+  const onBook = receipt.payment_method === "credit";
   const [goods, setGoods] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -222,7 +224,7 @@ function ReverseForm({ receipt, onClose, onDone }: { receipt: Receipt; onClose: 
     >
       <div className="space-y-4">
         <p>
-          Sale {receiptName(receipt)} · {formatGHS(receipt.total)} · {receipt.payment_method === "momo" ? "MoMo" : "cash"}. A sale can be reversed once, in full.
+          Sale {receiptName(receipt)} · {formatGHS(receipt.total)} · {receipt.payment_method === "momo" ? "MoMo" : onBook ? `on book${receipt.customer ? ` for ${receipt.customer.name}` : ""}` : "cash"}. A sale can be reversed once, in full.
         </p>
         <fieldset className="space-y-2">
           <legend className="mb-1 text-sm font-semibold">What happened?</legend>
@@ -243,8 +245,12 @@ function ReverseForm({ receipt, onClose, onDone }: { receipt: Receipt; onClose: 
         </fieldset>
         {kind === "return" && (
           <div className="space-y-3 rounded-xl border border-line bg-card p-3">
-            <Segmented label="Money returned by" value={refundMethod} onChange={setRefundMethod} options={[{ value: "cash", label: "Cash from drawer" }, { value: "momo", label: "MoMo" }, { value: "none", label: "No refund" }]} />
-            {refundMethod !== "none" && (
+            {onBook ? (
+              <Notice>This sale was on book, so no money was taken. Reversing it takes {formatGHS(receipt.total)} off what the customer owes; nothing is paid out.</Notice>
+            ) : (
+              <Segmented label="Money returned by" value={refundMethod} onChange={setRefundMethod} options={[{ value: "cash", label: "Cash from drawer" }, { value: "momo", label: "MoMo" }, { value: "none", label: "No refund" }]} />
+            )}
+            {refundMethod !== "none" && !onBook && (
               <Field label="Amount returned (GH₵)" error={refundP === null ? "Enter an amount like 60.00" : null}>
                 {(id) => <input id={id} className={inputClass} inputMode="decimal" value={refund} onChange={(e) => setRefund(e.target.value)} />}
               </Field>

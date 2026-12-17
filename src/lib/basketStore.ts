@@ -20,6 +20,10 @@ export interface BasketState {
     momoReference: string;
     /** MoMo requested from the customer; waiting for the cashier to see the money arrive. */
     momoWaitingSince: string | null;
+    /** Book (credit) sale: the customer who will pay later. Missing in baskets saved before the credit book. */
+    customerId?: string | null;
+    /** The owner saw the credit-limit warning and chose to sell anyway. */
+    overLimitOk?: boolean;
   };
   updatedAt: string;
 }
@@ -37,7 +41,7 @@ export function emptyBasket(newId: () => string = () => crypto.randomUUID()): Ba
     version: 1,
     lines: [],
     clientSaleId: newId(),
-    payment: { method: null, tenderedText: "", momoReference: "", momoWaitingSince: null },
+    payment: { method: null, tenderedText: "", momoReference: "", momoWaitingSince: null, customerId: null, overLimitOk: false },
     updatedAt: new Date().toISOString(),
   };
 }

@@ -83,6 +83,7 @@ export function TotalsList({ t, counted }: { t: ShiftTotals; counted?: number | 
     <dl className="divide-y divide-line">
       <Row label="Opening float" value={formatGHS(t.opening_float)} />
       <Row label={`Cash sales${t.duplicates_removed ? ` (${t.duplicates_removed} duplicate removed)` : ""}`} value={`+ ${formatGHS(t.cash_sales)}`} />
+      {t.credit_repaid_cash > 0 && <Row label="Book payments in cash" value={`+ ${formatGHS(t.credit_repaid_cash)}`} />}
       <Row label="Cash refunds" value={`− ${formatGHS(t.cash_refunds)}`} />
       <Row label="Cash put in" value={`+ ${formatGHS(t.cash_in)}`} />
       <Row label="Withdrawals" value={`− ${formatGHS(t.cash_out)}`} />
@@ -98,6 +99,8 @@ export function TotalsList({ t, counted }: { t: ShiftTotals; counted?: number | 
       )}
       <Row label="MoMo sales (wallet, not drawer)" value={formatGHS(t.momo_sales)} />
       {t.momo_refunds > 0 && <Row label="MoMo refunds" value={formatGHS(t.momo_refunds)} />}
+      {t.credit_repaid_momo > 0 && <Row label="Book payments by MoMo (wallet)" value={formatGHS(t.credit_repaid_momo)} />}
+      {t.credit_sales > 0 && <Row label="Sold on book (no money taken)" value={formatGHS(t.credit_sales)} />}
       {t.earlier_shift_corrections > 0 && <Row label="Duplicates removed from earlier shifts (no drawer effect)" value={formatGHS(t.earlier_shift_corrections)} />}
       <Row label="Sales" value={String(t.sale_count)} />
     </dl>
@@ -370,7 +373,7 @@ function RecentShifts() {
     let live = true;
     api.sb
       .from("shifts")
-      .select("id, status, opening_float, business_date, opened_at, closed_at, counted_cash, expected_cash, variance, cash_sales, momo_sales, cash_refunds, momo_refunds, cash_in, cash_out, sale_count")
+      .select("id, status, opening_float, business_date, opened_at, closed_at, counted_cash, expected_cash, variance, cash_sales, momo_sales, credit_sales, cash_refunds, momo_refunds, cash_in, cash_out, sale_count")
       .eq("status", "closed")
       .order("closed_at", { ascending: false })
       .limit(10)
@@ -389,7 +392,8 @@ function RecentShifts() {
             <span>
               <strong>{r.business_date}</strong> · closed {formatAccra(r.closed_at)}
               <span className="block text-muted">
-                Cash {formatGHS(r.cash_sales)} · MoMo {formatGHS(r.momo_sales)} · {r.sale_count} sales
+                Cash {formatGHS(r.cash_sales)} · MoMo {formatGHS(r.momo_sales)}
+                {r.credit_sales ? ` · book ${formatGHS(r.credit_sales)}` : ""} · {r.sale_count} sales
               </span>
             </span>
             <span className="text-right">

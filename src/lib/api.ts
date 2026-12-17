@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Catalogue, Receipt, SalePayload, ShiftTotals, Shift } from "./types";
+import type { Catalogue, Customer, CustomerPaymentResult, CustomerStatement, MoneyMethod, Receipt, SalePayload, ShiftTotals, Shift } from "./types";
 import { formatGHS } from "./money";
 import { plural } from "./units";
 
@@ -99,6 +99,26 @@ export function describeError(err: PosError): string {
       return "You do not have permission for that.";
     case "LOCAL_DUPLICATE":
       return "That sale is already saved on this phone.";
+    case "OVER_CREDIT_LIMIT":
+      return `${err.detail.name} owes ${formatGHS(err.detail.balance as number)}. This sale would take them over their ${formatGHS(err.detail.limit as number)} limit. Tick \"Sell anyway\" to go ahead.`;
+    case "CUSTOMER_REQUIRED":
+      return "Choose the customer this sale is for.";
+    case "CUSTOMER_NOT_FOUND":
+      return "That customer is not in this shop's book.";
+    case "CUSTOMER_INACTIVE":
+      return `Selling on book to ${err.detail.name ?? "this customer"} has been stopped.`;
+    case "PAYMENT_EXCEEDS_BALANCE":
+      return `${err.detail.name} only owes ${formatGHS(err.detail.balance as number)}.`;
+    case "CREDIT_SALE_NO_REFUND":
+      return "This was a book sale, so no money was taken. Reversing it clears the debt; there is nothing to refund.";
+    case "PHONE_IN_USE":
+      return `That phone number already belongs to ${err.detail.name}.`;
+    case "INVALID_PHONE":
+      return "Enter a phone number like 024 412 3456.";
+    case "NAME_REQUIRED":
+      return "Enter the customer's name.";
+    case "INVALID_AMOUNT":
+      return "Enter an amount above zero.";
     default:
       return `Something went wrong (${err.code}).`;
   }
@@ -191,6 +211,20 @@ export class PosApi {
     return this.rpc<Receipt>("reverse_sale", {
       p_client_id: args.clientId, p_sale_id: args.saleId, p_kind: args.kind, p_reason: args.reason,
       p_refund_amount: args.refundAmount ?? 0, p_refund_method: args.refundMethod ?? null, p_goods_returned: args.goodsReturned ?? true,
+    });
+  }
+  listCustomers() {
+    return this.rpc<Customer[]>("list_customers");
+  }
+  saveCustomer(p: { client_id?: string; id?: string; name: string; phone?: string | null; credit_limit?: number; note?: string | null; active?: boolean }) {
+    return this.rpc<Customer & { replayed: boolean }>("save_customer", { p });
+  }
+  customerStatement(customerId: string) {
+    return this.rpc<CustomerStatement>("customer_statement", { p_customer_id: customerId });
+  }
+  recordCustomerPayment(clientId: string, customerId: string, method: MoneyMethod, amount: number, momoReference?: string) {
+    return this.rpc<CustomerPaymentResult>("record_customer_payment", {
+      p_client_id: clientId, p_customer_id: customerId, p_method: method, p_amount: amount, p_momo_reference: momoReference ?? null,
     });
   }
   updateMember(userId: string, role: "owner" | "cashier", active: boolean, displayName: string) {

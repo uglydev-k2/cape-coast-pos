@@ -74,10 +74,70 @@ async function main() {
     await owner.receiveStock(crypto.randomUUID(), product_id, unit.id, p.opening[1], "opening", "Opening stock (demo)");
   }
 
+  const book = await seedCreditBook(owner);
+
   console.log(`Demo shop ready${removed ? ` (replaced ${removed} old demo shop)` : ""}: ${DEMO_SHOP.name}`);
   console.log(`  owner   ${DEMO_ACCOUNTS.owner.email} / ${DEMO_ACCOUNTS.owner.password}`);
   console.log(`  cashier ${DEMO_ACCOUNTS.cashier.email} / ${DEMO_ACCOUNTS.cashier.password}`);
   console.log(`  ${DEMO_PRODUCTS.length} products, owner id ${ownerId.slice(0, 8)}…`);
+  console.log(`  ${book.customers} book customers owing ${(book.owed / 100).toFixed(2)} cedis`);
+}
+
+/**
+ * A few regulars on the credit book, with history: book sales and repayments made on a setup shift that is
+ * then closed balanced, so the demo phone still starts with no open shift.
+ * Demo customers have no phone numbers on purpose: a WhatsApp reminder must never reach a real person.
+ */
+async function seedCreditBook(owner: PosApi) {
+  const cat = await owner.getCatalogue();
+  const unitOf = (name: string, variant: string, unit: string) => {
+    const prod = cat.products.find((x) => x.name === name && x.variant === variant)!;
+    const u = prod.units.find((x) => x.name === unit)!;
+    return { product_id: prod.id, unit_id: u.id, unit_price: u.prices.retail!, unit_base_qty: u.base_qty };
+  };
+  const device = "demo-setup-phone";
+  const shift = await owner.openShift(crypto.randomUUID(), 0, device);
+  const customer = (name: string, limit: number, note?: string) =>
+    owner.saveCustomer({ client_id: crypto.randomUUID(), name, credit_limit: limit, note: note ?? null });
+  const sellOnBook = (customerId: string, daysAgo: number, lines: { item: ReturnType<typeof unitOf>; qty: number }[]) => {
+    const id = crypto.randomUUID();
+    return owner.completeSale({
+      client_sale_id: id,
+      receipt_code: id.replace(/-/g, "").slice(0, 8).toUpperCase(),
+      shift_id: shift.id,
+      device_id: device,
+      origin: "offline", // lets the sale carry an earlier date, as if it was rung up days ago
+      sold_at: new Date(Date.now() - daysAgo * 86_400_000).toISOString(),
+      cashier_id: cat.me.user_id,
+      payment: { method: "credit", customer_id: customerId, over_limit_ok: true },
+      lines: lines.map((l) => ({ ...l.item, quantity: l.qty, price_tier: "retail" as const })),
+    });
+  };
+
+  const milk = unitOf("Evaporated Milk", "160 g tin", "tin");
+  const rice = unitOf("Long Grain Rice", "5 kg bag", "bag");
+  const noodles = unitOf("Instant Noodles", "70 g", "pack");
+  const malt = unitOf("Malt Drink", "330 ml can", "can");
+  const oil = unitOf("Vegetable Oil", "1 L", "bottle");
+  const soap = unitOf("Bar Soap", "200 g", "bar");
+
+  const ama = await customer("Auntie Ama (fish seller)", 30000, "Pays on Fridays after market");
+  await sellOnBook(ama.id, 9, [{ item: rice, qty: 1 }, { item: oil, qty: 1 }]);
+  await sellOnBook(ama.id, 4, [{ item: milk, qty: 4 }]);
+  await owner.recordCustomerPayment(crypto.randomUUID(), ama.id, "cash", 5000);
+
+  const kwesi = await customer("Kwesi the carpenter", 10000);
+  await sellOnBook(kwesi.id, 12, [{ item: noodles, qty: 6 }, { item: malt, qty: 3 }]);
+  await sellOnBook(kwesi.id, 2, [{ item: soap, qty: 2 }, { item: noodles, qty: 4 }]);
+
+  const efua = await customer("Mama Efua", 15000);
+  const s = await sellOnBook(efua.id, 6, [{ item: milk, qty: 2 }, { item: soap, qty: 1 }]);
+  await owner.recordCustomerPayment(crypto.randomUUID(), efua.id, "momo", s.total, "DEMO-MOMO-1");
+
+  const totals = await owner.shiftSummary(shift.id);
+  await owner.closeShift(shift.id, totals.expected_cash, 0, "Demo setup: credit book history");
+  const list = await owner.listCustomers();
+  return { customers: list.length, owed: list.reduce((t, c) => t + Math.max(0, c.balance), 0) };
 }
 
 main().catch((e) => {

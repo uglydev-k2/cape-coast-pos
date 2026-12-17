@@ -73,3 +73,61 @@ describe("basket", () => {
     expect(r.map((x) => x.unitPrice)).toEqual([300, 270]);
   });
 });
+
+describe("credit book on the phone", async () => {
+  const { buildPayload, localReceipt, validateCheckout } = await import("@/lib/checkout");
+  const { PosError } = await import("@/lib/api");
+  const { reminderLink } = await import("@/components/CustomersScreen");
+  type Input = Parameters<typeof validateCheckout>[0];
+  const ama = {
+    id: "ama", name: "Auntie Ama", phone: "0244123456", credit_limit: 10000, note: null, active: true,
+    created_at: "2026-12-01T00:00:00Z", balance: 8000, last_payment_at: null, last_credit_at: null,
+  };
+  const base = (over: Partial<Input["payment"]> = {}, role: "owner" | "cashier" = "owner"): Input => ({
+    clientSaleId: "11111111-2222-3333-4444-555555555555",
+    resolved: resolveLines([{ key: "k", productId: "w", unitId: "p", quantity: 1, tier: "retail" }], [water]), // GH₵17.00
+    payment: { method: "credit", customer: ama, ...over },
+    shift: { id: "s", shop_id: "shop", device_id: "dev", status: "open", opened_by: "u", opened_at: "", business_date: "", opening_float: 0 },
+    deviceId: "dev",
+    me: { user_id: "u", role, display_name: "Esi" },
+    shop: { id: "shop", name: "Esi's Shop", location: null, phone: null, momo_wallet: null, timezone: "Africa/Accra", is_demo: false },
+    online: true,
+  });
+  const code = (fn: () => void) => {
+    try {
+      fn();
+    } catch (e) {
+      return e instanceof PosError ? e.code : "other";
+    }
+    return "ok";
+  };
+
+  it("only the owner can sell on book, and only to a chosen, active customer", () => {
+    expect(code(() => validateCheckout(base({}, "cashier")))).toBe("OWNER_ONLY");
+    expect(code(() => validateCheckout(base({ customer: null })))).toBe("CUSTOMER_REQUIRED");
+    expect(code(() => validateCheckout(base({ customer: { ...ama, active: false } })))).toBe("CUSTOMER_INACTIVE");
+  });
+
+  it("warns at the limit, and goes ahead once the owner says sell anyway", () => {
+    expect(code(() => validateCheckout(base()))).toBe("ok"); // owes 80 + 17 = 97, within the 100 limit
+    const nearLimit = { ...ama, balance: 9000 }; // 90 + 17 = 107 > 100
+    expect(code(() => validateCheckout(base({ customer: nearLimit })))).toBe("OVER_CREDIT_LIMIT");
+    expect(code(() => validateCheckout(base({ customer: nearLimit, overLimitOk: true })))).toBe("ok");
+  });
+
+  it("a sale saved on the phone never bounces on the limit later", () => {
+    const input = base({ overLimitOk: false });
+    expect(buildPayload(input, "online").payment).toEqual({ method: "credit", customer_id: "ama", over_limit_ok: false });
+    expect(buildPayload(input, "offline").payment).toEqual({ method: "credit", customer_id: "ama", over_limit_ok: true });
+    const r = localReceipt(input, buildPayload(input, "offline"));
+    expect(r.customer).toMatchObject({ name: "Auntie Ama", balance: 9700 });
+    expect(r.payment).toMatchObject({ method: "credit", tendered: null, change_given: null, momo_reference: null });
+  });
+
+  it("builds a WhatsApp reminder to the Ghana number with the balance", () => {
+    const link = reminderLink(ama, "Esi's Shop");
+    expect(link.startsWith("https://wa.me/233244123456?text=")).toBe(true);
+    expect(decodeURIComponent(link.split("text=")[1])).toContain("Hello Auntie Ama, this is Esi's Shop");
+    expect(decodeURIComponent(link.split("text=")[1])).toContain("GH₵80.00");
+  });
+});

@@ -1,6 +1,9 @@
 export type Role = "owner" | "cashier";
 export type PriceTier = "retail" | "wholesale" | "custom";
-export type PaymentMethod = "cash" | "momo";
+/** How a sale was paid. "credit" = on book: the customer pays later. */
+export type PaymentMethod = "cash" | "momo" | "credit";
+/** Money that actually moves: refunds and book repayments. */
+export type MoneyMethod = "cash" | "momo";
 
 export interface Unit {
   id: string;
@@ -52,12 +55,60 @@ export interface Me {
   display_name: string;
 }
 
+export interface Customer {
+  id: string;
+  name: string;
+  phone: string | null;
+  /** Pesewas. The owner is warned before a book sale takes the balance over it. */
+  credit_limit: number;
+  note: string | null;
+  /** false = no more selling on book to this customer. */
+  active: boolean;
+  created_at: string;
+  /** Pesewas owed now (credit sales still standing minus repayments). */
+  balance: number;
+  last_payment_at: string | null;
+  last_credit_at: string | null;
+}
+
+export interface CustomerEntry {
+  type: "sale" | "payment";
+  id: string;
+  at: string;
+  amount: number;
+  by: string;
+  // sale
+  client_sale_id?: string;
+  receipt_no?: number;
+  receipt_code?: string;
+  status?: "completed" | "reversed";
+  items?: string;
+  // payment
+  method?: MoneyMethod;
+  momo_reference?: string | null;
+}
+
+export interface CustomerStatement {
+  customer: Customer;
+  entries: CustomerEntry[];
+}
+
+export interface CustomerPaymentResult {
+  id: string;
+  customer_id: string;
+  amount: number;
+  method: MoneyMethod;
+  balance: number;
+  replayed: boolean;
+}
+
 export interface Catalogue {
   server_time: string;
   me: Me;
   shop: Shop;
   open_shift: Shift | null;
   products: Product[];
+  customers: Customer[];
 }
 
 export interface BasketLine {
@@ -88,7 +139,16 @@ export interface SalePayload {
   sold_at: string;
   cashier_id: string;
   accept_recorded?: boolean;
-  payment: { method: PaymentMethod; tendered?: number; momo_confirmed?: boolean; momo_reference?: string };
+  payment: {
+    method: PaymentMethod;
+    tendered?: number;
+    momo_confirmed?: boolean;
+    momo_reference?: string;
+    /** credit only */
+    customer_id?: string;
+    /** credit only: the owner saw the limit warning and chose to go over it. */
+    over_limit_ok?: boolean;
+  };
   lines: SaleLinePayload[];
 }
 
@@ -113,7 +173,7 @@ export interface Reversal {
   kind: "duplicate" | "return";
   reason: string;
   refund_amount: number;
-  refund_method: PaymentMethod | null;
+  refund_method: MoneyMethod | null;
   goods_returned: boolean;
   actor_name: string;
   created_at: string;
@@ -145,6 +205,8 @@ export interface Receipt {
   };
   lines: ReceiptLine[];
   reversal: Reversal | null;
+  /** Book sales only. balance = what the customer owes now (when the receipt was fetched). */
+  customer?: { id: string; name: string; phone: string | null; balance: number; credit_limit: number } | null;
   /** Local-only state for receipts saved on this phone. */
   sync?: "synced" | "pending" | "conflict";
   replayed?: boolean;
@@ -160,6 +222,9 @@ export interface ShiftTotals {
   counted_cash: number | null;
   cash_sales: number;
   momo_sales: number;
+  credit_sales: number;
+  credit_repaid_cash: number;
+  credit_repaid_momo: number;
   cash_refunds: number;
   momo_refunds: number;
   cash_in: number;
