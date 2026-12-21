@@ -22,7 +22,7 @@ export function ShiftScreen() {
   const { shift, online } = usePos();
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-3 md:p-4">
-      <h1 className="text-2xl font-extrabold">Shift</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Shift</h1>
       <SyncPanel />
       {shift ? <OpenShift /> : online ? <OpenShiftForm /> : <Notice tone="warn">Opening a shift needs a connection.</Notice>}
       <RecentShifts />
@@ -70,9 +70,10 @@ function OpenShiftForm() {
 
 function Row({ label, value, strong, tone }: { label: string; value: string; strong?: boolean; tone?: "danger" | "ok" }) {
   return (
-    <div className={`flex justify-between gap-2 py-1.5 ${strong ? "text-lg font-extrabold" : ""}`}>
-      <dt>{label}</dt>
-      <dd className={`tabular ${tone === "danger" ? "text-danger" : tone === "ok" ? "text-ok" : ""}`}>{value}</dd>
+    <div className={`flex items-baseline py-1.5 ${strong ? "text-lg font-bold" : ""}`}>
+      <dt className="min-w-0">{label}</dt>
+      <span className="dots" aria-hidden="true" />
+      <dd className={`tabular shrink-0 ${tone === "danger" ? "text-danger" : tone === "ok" ? "text-ok" : ""}`}>{value}</dd>
     </div>
   );
 }
@@ -80,7 +81,7 @@ function Row({ label, value, strong, tone }: { label: string; value: string; str
 export function TotalsList({ t, counted }: { t: ShiftTotals; counted?: number | null }) {
   const variance = counted != null ? counted - t.expected_cash : t.variance;
   return (
-    <dl className="divide-y divide-line">
+    <dl className="divide-y divide-dashed divide-line">
       <Row label="Opening float" value={formatGHS(t.opening_float)} />
       <Row label={`Cash sales${t.duplicates_removed ? ` (${t.duplicates_removed} duplicate removed)` : ""}`} value={`+ ${formatGHS(t.cash_sales)}`} />
       {t.credit_repaid_cash > 0 && <Row label="Book payments in cash" value={`+ ${formatGHS(t.credit_repaid_cash)}`} />}
@@ -325,7 +326,7 @@ function SyncPanel() {
       </p>
       {syncMessage && <Notice tone="info">{syncMessage}</Notice>}
       {conflicts.map((i) => (
-        <div key={i.client_sale_id} className="space-y-2 rounded-xl border border-danger/40 bg-danger-soft p-3">
+        <div key={i.client_sale_id} className="space-y-2 rounded-lg border border-danger/40 bg-danger-soft p-3">
           <p className="font-bold text-danger">
             Code {i.payload.receipt_code} · {formatAccra(i.payload.sold_at)}
           </p>

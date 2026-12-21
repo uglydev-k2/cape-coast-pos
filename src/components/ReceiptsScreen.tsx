@@ -81,7 +81,7 @@ export function ReceiptsScreen() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-3 p-3 md:p-4">
-      <h1 className="text-2xl font-extrabold">Receipts</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Receipts</h1>
       <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
         <input type="search" aria-label="Receipt number or code" placeholder="Receipt # or code" className={inputClass} value={q} onChange={(e) => setQ(e.target.value)} />
         <input type="date" aria-label="Business date" className={inputClass} value={date} onChange={(e) => setDate(e.target.value)} disabled={!!q.trim()} />
@@ -91,10 +91,10 @@ export function ReceiptsScreen() {
       <p className="text-sm text-muted" aria-live="polite">
         {loading ? "Loading…" : `${rows.length} receipt${rows.length === 1 ? "" : "s"} · cash ${formatGHS(cash)} · MoMo ${formatGHS(momo)}${book ? ` · on book ${formatGHS(book)}` : ""} (excluding reversed)`}
       </p>
-      <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card">
+      <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-card">
         {rows.map((r) => (
           <li key={r.key}>
-            <button type="button" onClick={() => setOpen(r)} className="flex min-h-16 w-full items-center justify-between gap-2 px-4 py-3 text-left hover:bg-paper">
+            <button type="button" onClick={() => setOpen(r)} className="flex min-h-16 w-full items-center justify-between gap-2 px-4 py-3 text-left hover:bg-raised">
               <span>
                 <span className="block font-bold">
                   {receiptName(r)} <span className="font-normal text-muted">· {r.receipt_code}</span>
@@ -108,7 +108,7 @@ export function ReceiptsScreen() {
                 </span>
               </span>
               <span className="text-right">
-                <span className={`tabular block text-lg font-extrabold ${r.status === "reversed" ? "line-through opacity-60" : ""}`}>{formatGHS(r.total)}</span>
+                <span className={`tabular block text-lg font-bold ${r.status === "reversed" ? "line-through opacity-60" : ""}`}>{formatGHS(r.total)}</span>
                 <Badge tone={r.payment_method === "momo" ? "momo" : r.payment_method === "credit" ? "warn" : "neutral"}>{r.payment_method === "momo" ? "MoMo" : r.payment_method === "credit" ? "Book" : "Cash"}</Badge>
               </span>
             </button>
@@ -234,7 +234,7 @@ function ReverseForm({ receipt, onClose, onDone }: { receipt: Receipt; onClose: 
               ["return", "Customer return", "The customer brought goods back. Record what money went back and whether the goods return to stock."],
             ] as const
           ).map(([v, title, text]) => (
-            <label key={v} className={`flex cursor-pointer gap-3 rounded-xl border-2 p-3 ${kind === v ? "border-danger bg-danger-soft" : "border-line bg-card"}`}>
+            <label key={v} className={`flex cursor-pointer gap-3 rounded-lg border-2 p-3 ${kind === v ? "border-danger bg-danger-soft" : "border-line bg-card"}`}>
               <input type="radio" name="rev-kind" className="mt-1 h-5 w-5" checked={kind === v} onChange={() => setKind(v)} />
               <span>
                 <span className="block font-bold">{title}</span>
@@ -244,7 +244,7 @@ function ReverseForm({ receipt, onClose, onDone }: { receipt: Receipt; onClose: 
           ))}
         </fieldset>
         {kind === "return" && (
-          <div className="space-y-3 rounded-xl border border-line bg-card p-3">
+          <div className="space-y-3 rounded-lg border border-line bg-card p-3">
             {onBook ? (
               <Notice>This sale was on book, so no money was taken. Reversing it takes {formatGHS(receipt.total)} off what the customer owes; nothing is paid out.</Notice>
             ) : (

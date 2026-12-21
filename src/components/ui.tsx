@@ -3,13 +3,14 @@ import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } f
 
 type Variant = "primary" | "secondary" | "danger" | "ghost" | "momo" | "accent";
 
+/* Solid fills are bright on the dark counter, so their text is the dark paper colour. */
 const variants: Record<Variant, string> = {
-  primary: "bg-brand text-brand-ink hover:bg-[#0b3e2f] disabled:bg-[#7f9a8f]",
-  secondary: "bg-card text-ink border-2 border-ink/80 hover:bg-paper disabled:text-muted disabled:border-line",
-  danger: "bg-danger text-white hover:bg-[#931f18] disabled:bg-[#c98a86]",
-  ghost: "bg-transparent text-ink hover:bg-ink/5 disabled:text-muted",
-  momo: "bg-momo text-white hover:bg-[#583387] disabled:bg-[#a98fc8]",
-  accent: "bg-accent text-ink hover:bg-[#e69712] disabled:bg-[#f3d39a]",
+  primary: "bg-brand text-brand-ink hover:bg-brand-hover",
+  secondary: "bg-raised text-ink border-2 border-line-strong hover:border-ink/70 disabled:text-muted disabled:border-line",
+  danger: "bg-danger text-paper hover:bg-danger-hover",
+  ghost: "bg-transparent text-ink hover:bg-ink/8 disabled:text-muted",
+  momo: "bg-momo text-paper hover:bg-momo-hover",
+  accent: "bg-accent text-paper hover:bg-accent-hover",
 };
 
 export function Button({
@@ -23,7 +24,7 @@ export function Button({
     <button
       type="button"
       {...props}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors disabled:cursor-not-allowed ${sizes[size]} ${variants[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors disabled:cursor-not-allowed ${sizes[size]} ${variants[variant]} ${variant === "ghost" || variant === "secondary" ? "" : "disabled:bg-raised disabled:text-muted"} ${className}`}
     />
   );
 }
@@ -31,8 +32,8 @@ export function Button({
 export function Field({ label, hint, error, children }: { label: string; hint?: ReactNode; error?: string | null; children: (id: string) => ReactNode }) {
   const id = useId();
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-semibold text-ink">
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-semibold text-muted">
         {label}
       </label>
       {children(id)}
@@ -47,17 +48,17 @@ export function Field({ label, hint, error, children }: { label: string; hint?: 
 }
 
 export const inputClass =
-  "min-h-12 w-full rounded-xl border-2 border-line bg-card px-3 text-base text-ink placeholder:text-muted/70 focus:border-brand focus:outline-none";
+  "min-h-12 w-full rounded-lg border-2 border-line bg-paper px-3 text-base text-ink placeholder:text-muted/70 focus:border-brand focus:outline-none";
 
 export function Notice({ tone = "info", children, className = "" }: { tone?: "info" | "warn" | "danger" | "ok"; children: ReactNode; className?: string }) {
   const tones = {
-    info: "bg-brand-soft text-brand border-brand/30",
-    warn: "bg-warn-soft text-warn border-warn/30",
-    danger: "bg-danger-soft text-danger border-danger/30",
-    ok: "bg-ok-soft text-ok border-ok/30",
+    info: "bg-brand-soft text-ink border-brand",
+    warn: "bg-warn-soft text-ink border-warn",
+    danger: "bg-danger-soft text-ink border-danger",
+    ok: "bg-ok-soft text-ink border-ok",
   };
   return (
-    <div role={tone === "danger" ? "alert" : "status"} className={`rounded-xl border px-3 py-2 text-sm font-medium ${tones[tone]} ${className}`}>
+    <div role={tone === "danger" ? "alert" : "status"} className={`rounded-lg border-l-4 px-3 py-2 text-sm font-medium ${tones[tone]} ${className}`}>
       {children}
     </div>
   );
@@ -83,20 +84,20 @@ export function Sheet({ title, onClose, children, footer, wide = false }: { titl
     };
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 md:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 md:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={ref}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`flex max-h-[100dvh] w-full flex-col bg-paper shadow-2xl md:max-h-[90dvh] md:rounded-2xl ${wide ? "md:max-w-3xl" : "md:max-w-lg"} rounded-t-2xl`}
+        className={`flex max-h-[100dvh] w-full flex-col border-t border-line-strong bg-paper shadow-[0_-12px_40px_rgba(0,0,0,0.6)] md:max-h-[90dvh] md:rounded-xl md:border ${wide ? "md:max-w-3xl" : "md:max-w-lg"} rounded-t-xl`}
       >
-        <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+        <div className="flex items-center justify-between gap-2 border-b border-dashed border-line-strong px-4 py-2.5">
           <h2 id={titleId} className="text-lg font-bold">
             {title}
           </h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="flex h-11 w-11 items-center justify-center rounded-full text-2xl hover:bg-ink/5">
-            ×
+          <button type="button" onClick={onClose} aria-label="Close" className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-ink/8 hover:text-ink">
+            <Icon name="close" />
           </button>
         </div>
         <div className="flex-1 overflow-y-auto px-4 py-4">{children}</div>
@@ -107,33 +108,24 @@ export function Sheet({ title, onClose, children, footer, wide = false }: { titl
 }
 
 export function Stepper({ value, onChange, min = 0, label }: { value: number; onChange: (n: number) => void; min?: number; label: string }) {
+  const btn = "flex h-11 w-11 items-center justify-center bg-raised text-ink hover:bg-ink/10";
   return (
-    <div className="flex items-center gap-1" role="group" aria-label={label}>
-      <button
-        type="button"
-        aria-label={`Decrease ${label}`}
-        onClick={() => onChange(Math.max(min, value - 1))}
-        className="flex h-11 w-11 items-center justify-center rounded-lg border-2 border-ink/70 bg-card text-2xl font-bold leading-none"
-      >
-        −
+    <div className="flex items-stretch overflow-hidden rounded-lg border-2 border-line-strong" role="group" aria-label={label}>
+      <button type="button" aria-label={`Decrease ${label}`} onClick={() => onChange(Math.max(min, value - 1))} className={btn}>
+        <Icon name="minus" />
       </button>
       <input
         aria-label={label}
         inputMode="numeric"
-        className="tabular h-11 w-14 rounded-lg border-2 border-line bg-card text-center text-lg font-bold"
+        className="tabular h-11 w-14 border-x-2 border-line-strong bg-paper text-center text-lg font-bold focus:outline-none"
         value={value}
         onChange={(e) => {
           const n = parseInt(e.target.value.replace(/\D/g, "") || "0", 10);
           onChange(Math.max(min, Math.min(n, 99999)));
         }}
       />
-      <button
-        type="button"
-        aria-label={`Increase ${label}`}
-        onClick={() => onChange(value + 1)}
-        className="flex h-11 w-11 items-center justify-center rounded-lg border-2 border-ink/70 bg-card text-2xl font-bold leading-none"
-      >
-        +
+      <button type="button" aria-label={`Increase ${label}`} onClick={() => onChange(value + 1)} className={btn}>
+        <Icon name="plus" />
       </button>
     </div>
   );
@@ -141,7 +133,7 @@ export function Stepper({ value, onChange, min = 0, label }: { value: number; on
 
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-xl border-2 border-line bg-card p-1">
+    <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-lg border-2 border-line bg-paper p-1">
       {options.map((o) => (
         <button
           key={o.value}
@@ -149,7 +141,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`min-h-10 flex-1 rounded-lg px-3 text-sm font-semibold ${value === o.value ? "bg-brand text-brand-ink" : "text-ink hover:bg-ink/5"}`}
+          className={`min-h-10 flex-1 rounded-md px-3 text-sm font-semibold ${value === o.value ? "bg-brand text-brand-ink" : "text-muted hover:bg-ink/8 hover:text-ink"}`}
         >
           {o.label}
         </button>
@@ -159,17 +151,80 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-line bg-card p-4 ${className}`}>{children}</div>;
+  return <div className={`rounded-xl border border-line bg-card p-4 ${className}`}>{children}</div>;
 }
 
 export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "warn" | "danger" | "ok" | "momo" | "brand"; children: ReactNode }) {
   const tones = {
-    neutral: "bg-ink/10 text-ink",
-    warn: "bg-warn-soft text-warn",
-    danger: "bg-danger-soft text-danger",
-    ok: "bg-ok-soft text-ok",
-    momo: "bg-momo-soft text-momo",
-    brand: "bg-brand-soft text-brand",
+    neutral: "border-line-strong text-muted",
+    warn: "border-warn/60 bg-warn-soft text-warn",
+    danger: "border-danger/60 bg-danger-soft text-danger",
+    ok: "border-ok/60 bg-ok-soft text-ok",
+    momo: "border-momo/60 bg-momo-soft text-momo",
+    brand: "border-brand/60 bg-brand-soft text-brand",
   };
-  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${tones[tone]}`}>{children}</span>;
+  return <span className={`inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider ${tones[tone]}`}>{children}</span>;
+}
+
+/** A name, a dotted leader, a figure: one ledger line. */
+export function LedgerRow({ label, value, className = "" }: { label: ReactNode; value: ReactNode; className?: string }) {
+  return (
+    <div className={`flex items-baseline ${className}`}>
+      <span className="min-w-0">{label}</span>
+      <span className="dots" aria-hidden="true" />
+      <span className="tabular shrink-0 text-right">{value}</span>
+    </div>
+  );
+}
+
+const paths: Record<string, ReactNode> = {
+  sell: (
+    <>
+      <path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6.2" />
+      <circle cx="9" cy="19" r="1.5" />
+      <circle cx="17" cy="19" r="1.5" />
+    </>
+  ),
+  stock: (
+    <>
+      <path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z" />
+      <path d="M3.5 7.5 12 12l8.5-4.5M12 12v9" />
+    </>
+  ),
+  receipts: (
+    <>
+      <path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21z" />
+      <path d="M9 8h6M9 12h6M9 16h3" />
+    </>
+  ),
+  shift: (
+    <>
+      <rect x="3" y="6" width="18" height="12" rx="1.5" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M6.5 9.5v5M17.5 9.5v5" />
+    </>
+  ),
+  more: <path d="M4 7h16M4 12h16M4 17h16" />,
+  close: <path d="M6 6l12 12M18 6 6 18" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  chevron: <path d="m9 6 6 6-6 6" />,
+  search: (
+    <>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m16 16 4.5 4.5" />
+    </>
+  ),
+  star: <path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" />,
+};
+
+export type IconName = keyof typeof paths;
+
+export function Icon({ name, size = 22, className = "" }: { name: IconName; size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={`shrink-0 ${className}`}>
+      {paths[name]}
+    </svg>
+  );
 }

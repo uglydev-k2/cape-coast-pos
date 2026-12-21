@@ -140,13 +140,13 @@ export function CustomersScreen({ onBack }: { onBack: () => void }) {
         <Button size="sm" variant="ghost" onClick={onBack} aria-label="Back to More">
           ‹ Back
         </Button>
-        <h1 className="text-2xl font-extrabold">Customer book</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Customer book</h1>
       </div>
 
-      <Card className="flex items-center justify-between gap-3 bg-ink text-white">
+      <Card className="paper-tape tape-edge flex items-center justify-between gap-3 !rounded-none border-0">
         <span>
-          <span className="block text-sm opacity-80">Customers owe you</span>
-          <span className="tabular text-3xl font-extrabold">{formatGHS(totalOwed)}</span>
+          <span className="ledger-label block">Customers owe you</span>
+          <span className="tabular text-3xl font-bold">{formatGHS(totalOwed)}</span>
         </span>
         <span className="text-right text-sm opacity-80">
           {owing.length} of {customers.length} customer{customers.length === 1 ? "" : "s"}
@@ -166,12 +166,12 @@ export function CustomersScreen({ onBack }: { onBack: () => void }) {
         <input type="search" aria-label="Search customers" placeholder="Search name or phone" className={inputClass} value={q} onChange={(e) => setQ(e.target.value)} />
       )}
 
-      <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card">
+      <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-card">
         {shown.map((c) => {
           const last = sinceText(c.last_payment_at);
           return (
             <li key={c.id}>
-              <button type="button" onClick={() => setOpenId(c.id)} className="flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-paper">
+              <button type="button" onClick={() => setOpenId(c.id)} className="flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-raised">
                 <span className="min-w-0">
                   <span className="block truncate font-bold">{c.name}</span>
                   <span className="block text-sm text-muted">
@@ -183,7 +183,7 @@ export function CustomersScreen({ onBack }: { onBack: () => void }) {
                     {c.balance > c.credit_limit && <Badge tone="warn">Over limit</Badge>}
                   </span>
                 </span>
-                <span className={`tabular shrink-0 text-right text-lg font-extrabold ${c.balance > 0 ? "text-ink" : "text-ok"}`}>{c.balance > 0 ? formatGHS(c.balance) : "Paid up"}</span>
+                <span className={`tabular shrink-0 text-right text-lg font-bold ${c.balance > 0 ? "text-ink" : "text-ok"}`}>{c.balance > 0 ? formatGHS(c.balance) : "Paid up"}</span>
               </button>
             </li>
           );
@@ -249,9 +249,9 @@ function CustomerDetail({ customer, onClose }: { customer: Customer; onClose: ()
   return (
     <Sheet title={c.name} onClose={onClose}>
       <div className="space-y-4">
-        <div className="rounded-2xl border-2 border-line bg-card p-4 text-center">
+        <div className="rounded-lg border-2 border-line bg-card p-4 text-center">
           <p className="text-sm text-muted">{c.balance > 0 ? "Owes" : c.balance < 0 ? "Shop owes them" : "Balance"}</p>
-          <p className={`tabular text-4xl font-extrabold ${c.balance > 0 ? "" : "text-ok"}`}>{c.balance === 0 ? "Paid up" : formatGHS(Math.abs(c.balance))}</p>
+          <p className={`tabular text-4xl font-bold ${c.balance > 0 ? "" : "text-ok"}`}>{c.balance === 0 ? "Paid up" : formatGHS(Math.abs(c.balance))}</p>
           <p className="mt-1 text-sm text-muted">
             Limit {formatGHS(c.credit_limit)}
             {c.phone && ` · ${formatPhone(c.phone)}`}
@@ -273,7 +273,7 @@ function CustomerDetail({ customer, onClose }: { customer: Customer; onClose: ()
                 href={reminderLink(c, shop?.name ?? "the shop")}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-14 items-center justify-center rounded-xl border-2 border-ink/80 bg-card px-5 text-lg font-semibold hover:bg-paper"
+                className="inline-flex min-h-14 items-center justify-center rounded-lg border border-line-strong bg-card px-5 text-lg font-semibold hover:bg-raised"
               >
                 WhatsApp reminder
               </a>
@@ -325,7 +325,7 @@ function CustomerDetail({ customer, onClose }: { customer: Customer; onClose: ()
           {online && !statement && !loadError && <p className="text-muted">Loading…</p>}
           {statement && statement.entries.length === 0 && <p className="text-muted">Nothing on the book yet.</p>}
           {statement && statement.entries.length > 0 && (
-            <ul className="divide-y divide-line rounded-xl border border-line bg-card">
+            <ul className="divide-y divide-line rounded-lg border border-line bg-card">
               {statement.entries.map((e) => (
                 <li key={`${e.type}-${e.id}`} className="flex items-start justify-between gap-3 px-3 py-2">
                   <span className="min-w-0">
@@ -370,7 +370,7 @@ function PaymentForm({ customer, hasShift, onCancel, onDone }: { customer: Custo
   const tooMuch = amountP !== null && amountP > customer.balance;
 
   return (
-    <div className="space-y-3 rounded-xl border-2 border-brand bg-card p-3">
+    <div className="space-y-3 rounded-lg border-2 border-brand bg-card p-3">
       <h3 className="font-bold">Payment from {customer.name}</h3>
       {!online && <Notice tone="warn">Recording a payment needs internet.</Notice>}
       {!hasShift && <Notice tone="warn">Open a shift first: payments are counted in the shift, like sales.</Notice>}

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { PosProvider, usePos } from "./PosProvider";
-import { Button, Field, Notice, inputClass } from "./ui";
+import { Button, Field, Icon, Notice, inputClass, type IconName } from "./ui";
 import { describeError, toPosError } from "@/lib/api";
 import { supabaseConfigured } from "@/lib/supabase";
 import { SellScreen } from "./SellScreen";
@@ -27,8 +27,8 @@ export default function PosApp() {
 function NotConfigured() {
   return (
     <main className="mx-auto max-w-md space-y-4 p-6">
-      <p className="text-sm font-bold uppercase tracking-widest text-brand">Tilla</p>
-      <h1 className="text-2xl font-extrabold">This copy of the app is not connected to a database</h1>
+      <Wordmark />
+      <h1 className="text-2xl font-bold">This copy of the app is not connected to a database</h1>
       <Notice tone="warn">
         Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) for this deployment, then build it again.
       </Notice>
@@ -46,7 +46,7 @@ function Root() {
   if (phase === "loading") {
     return (
       <main className="flex min-h-dvh items-center justify-center p-6" aria-busy="true">
-        <p className="text-lg font-semibold text-muted">Opening Tilla…</p>
+        <p className="font-mono text-base font-semibold text-muted">Opening Tilla…</p>
       </main>
     );
   }
@@ -66,7 +66,7 @@ function StatusLine() {
   let tone: string;
   if (counts.conflicts > 0) {
     text = `${counts.conflicts} sale${counts.conflicts === 1 ? "" : "s"} need${counts.conflicts === 1 ? "s" : ""} attention · see Shift`;
-    tone = "bg-danger text-white";
+    tone = "bg-danger text-paper";
   } else if (!connected) {
     text = counts.pending
       ? `Saved on this phone · ${counts.pending} sale${counts.pending === 1 ? "" : "s"} waiting to sync`
@@ -75,32 +75,40 @@ function StatusLine() {
         : online
           ? "No connection to the server · sales save on this phone"
           : "Offline · sales save on this phone";
-    tone = "bg-accent text-ink";
+    tone = "bg-accent text-paper";
   } else if (counts.pending) {
     text = syncing ? `Uploading ${counts.pending} sale${counts.pending === 1 ? "" : "s"}…` : `Online · ${counts.pending} sale${counts.pending === 1 ? "" : "s"} waiting to sync`;
-    tone = "bg-accent-soft text-ink";
+    tone = "bg-accent-soft text-accent";
   } else {
     text = "Online · all sales synced";
-    tone = "bg-brand-soft text-brand";
+    tone = "bg-card text-brand";
   }
   return (
-    <div className={`flex items-center justify-between gap-2 px-4 py-1.5 text-sm font-semibold ${tone}`} role="status" aria-live="polite">
-      <span>
-        <span aria-hidden="true">{connected ? "● " : "○ "}</span>
+    <div className={`flex items-center justify-between gap-2 border-b border-line px-4 py-1.5 font-mono text-[13px] font-semibold ${tone}`} role="status" aria-live="polite">
+      <span className="flex items-center gap-2">
+        <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full ${connected ? "bg-current" : "border-2 border-current"}`} />
         {text}
       </span>
-      <span className="hidden truncate sm:inline">{shop?.name}</span>
+      <span className="hidden truncate opacity-80 sm:inline">{shop?.name}</span>
     </div>
   );
 }
 
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: "sell", label: "Sell", icon: "🛒" },
-  { id: "stock", label: "Stock", icon: "📦" },
-  { id: "receipts", label: "Receipts", icon: "🧾" },
-  { id: "shift", label: "Shift", icon: "💵" },
-  { id: "more", label: "More", icon: "☰" },
+const TABS: { id: Tab; label: string; icon: IconName }[] = [
+  { id: "sell", label: "Sell", icon: "sell" },
+  { id: "stock", label: "Stock", icon: "stock" },
+  { id: "receipts", label: "Receipts", icon: "receipts" },
+  { id: "shift", label: "Shift", icon: "shift" },
+  { id: "more", label: "More", icon: "more" },
 ];
+
+function Wordmark({ className = "" }: { className?: string }) {
+  return (
+    <p className={`font-mono text-sm font-bold uppercase tracking-[0.3em] text-brand ${className}`}>
+      Tilla<span className="text-muted">_</span>
+    </p>
+  );
+}
 
 function Shell() {
   const { shift, toasts, dismissToast, me, shop, counts } = usePos();
@@ -126,8 +134,8 @@ function Shell() {
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
       {/* Side rail on wide screens */}
-      <nav aria-label="Main" className="no-print sticky top-0 hidden h-dvh w-24 shrink-0 flex-col gap-1 bg-brand p-2 text-brand-ink md:flex">
-        <div className="mb-3 px-1 pt-2 text-center text-xs font-bold leading-tight">Tilla</div>
+      <nav aria-label="Main" className="no-print sticky top-0 hidden h-dvh w-24 shrink-0 flex-col gap-1 border-r border-line bg-card p-2 md:flex">
+        <Wordmark className="mb-4 px-1 pt-3 text-center !text-xs !tracking-[0.2em]" />
         {TABS.map((t) => (
           <NavButton key={t.id} t={t} active={tab === t.id} onClick={() => setTab(t.id)} badge={t.id === "shift" ? counts.conflicts : 0} rail />
         ))}
@@ -135,10 +143,11 @@ function Shell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="no-print sticky top-0 z-30 bg-paper">
-          <div className="flex items-center justify-between gap-2 bg-brand px-4 py-2 text-brand-ink md:hidden">
+          <div className="flex items-center justify-between gap-2 border-b border-line bg-paper px-4 py-2 md:hidden">
             <span className="truncate font-bold">{shop?.name ?? "Tilla"}</span>
-            <span className="shrink-0 text-sm opacity-90">
-              {me?.display_name} · {shift ? "shift open" : "no shift"}
+            <span className="flex shrink-0 items-center gap-1.5 font-mono text-xs text-muted">
+              {me?.display_name} ·{" "}
+              <span className={shift ? "text-brand" : "text-accent"}>{shift ? "shift open" : "no shift"}</span>
             </span>
           </div>
           <StatusLine />
@@ -153,7 +162,7 @@ function Shell() {
         </main>
 
         {/* Bottom tabs on phones */}
-        <nav aria-label="Main" className="no-print safe-bottom fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-card md:hidden">
+        <nav aria-label="Main" className="no-print safe-bottom fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line-strong bg-card md:hidden">
           {TABS.map((t) => (
             <NavButton key={t.id} t={t} active={tab === t.id} onClick={() => setTab(t.id)} badge={t.id === "shift" ? counts.conflicts : 0} />
           ))}
@@ -164,15 +173,15 @@ function Shell() {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto flex w-full max-w-md items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-semibold shadow-lg ${
-              t.tone === "danger" ? "bg-danger text-white" : t.tone === "info" ? "bg-ink text-white" : "bg-ok text-white"
+            className={`pointer-events-auto flex w-full max-w-md items-center justify-between gap-3 rounded-lg border-l-4 bg-raised px-4 py-2.5 text-sm font-semibold text-ink shadow-[0_10px_30px_rgba(0,0,0,0.55)] ${
+              t.tone === "danger" ? "border-danger" : t.tone === "info" ? "border-line-strong" : "border-ok"
             }`}
           >
             <span>{t.message}</span>
             {t.undo ? (
               <button
                 type="button"
-                className="min-h-10 rounded-lg bg-white px-3 font-bold text-ink"
+                className="min-h-10 rounded-md bg-ink px-3 font-bold text-paper"
                 onClick={() => {
                   t.undo!();
                   dismissToast(t.id);
@@ -181,8 +190,8 @@ function Shell() {
                 Undo
               </button>
             ) : (
-              <button type="button" aria-label="Dismiss" className="min-h-10 px-2" onClick={() => dismissToast(t.id)}>
-                ×
+              <button type="button" aria-label="Dismiss" className="flex min-h-10 items-center px-2 text-muted hover:text-ink" onClick={() => dismissToast(t.id)}>
+                <Icon name="close" size={18} />
               </button>
             )}
           </div>
@@ -200,16 +209,15 @@ function NavButton({ t, active, onClick, badge, rail }: { t: (typeof TABS)[numbe
       aria-current={active ? "page" : undefined}
       className={
         rail
-          ? `relative flex min-h-16 flex-col items-center justify-center rounded-xl text-sm font-semibold ${active ? "bg-white text-brand" : "text-brand-ink hover:bg-white/10"}`
-          : `relative flex min-h-16 flex-col items-center justify-center text-xs font-semibold ${active ? "text-brand" : "text-muted"}`
+          ? `relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg text-sm font-semibold ${active ? "bg-brand-soft text-brand" : "text-muted hover:bg-ink/8 hover:text-ink"}`
+          : `relative flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold ${active ? "text-brand" : "text-muted"}`
       }
     >
-      <span aria-hidden="true" className="text-xl">
-        {t.icon}
-      </span>
-      <span className={!rail && active ? "underline decoration-2 underline-offset-4" : ""}>{t.label}</span>
+      {!rail && active && <span aria-hidden="true" className="absolute inset-x-4 top-0 h-0.5 bg-brand" />}
+      <Icon name={t.icon} />
+      <span>{t.label}</span>
       {badge > 0 && (
-        <span className="absolute right-3 top-1 rounded-full bg-danger px-1.5 text-xs font-bold text-white" aria-label={`${badge} need attention`}>
+        <span className="tabular absolute right-3 top-1 rounded-full bg-danger px-1.5 text-xs font-bold text-paper" aria-label={`${badge} need attention`}>
           {badge}
         </span>
       )}
@@ -227,8 +235,8 @@ function SignIn({ bootError }: { bootError: string | null }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 p-6">
       <div>
-        <p className="text-sm font-bold uppercase tracking-widest text-brand">Tilla</p>
-        <h1 className="mt-1 text-3xl font-extrabold">{mode === "in" ? "Sign in to your shop" : "Create an owner account"}</h1>
+        <Wordmark />
+        <h1 className="mt-3 text-3xl font-bold leading-tight">{mode === "in" ? "Sign in to your shop" : "Create an owner account"}</h1>
         <p className="mt-2 text-muted">Sign in once with internet. After that, this phone can keep selling when the network drops.</p>
       </div>
       {bootError && <Notice tone="danger">{bootError}</Notice>}
@@ -285,7 +293,10 @@ function CreateShop() {
   const [busy, setBusy] = useState(false);
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 p-6">
-      <h1 className="text-2xl font-extrabold">Set up your shop</h1>
+      <div>
+        <Wordmark />
+        <h1 className="mt-3 text-2xl font-bold">Set up your shop</h1>
+      </div>
       <p className="text-muted">This account is not linked to a shop yet. Create one and you become its owner. If you are a cashier, ask your owner to add you instead.</p>
       <form
         className="flex flex-col gap-4"

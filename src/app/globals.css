@@ -1,31 +1,44 @@
 @import "tailwindcss";
 
-/* Tilla — high-contrast, touch-first palette. */
+/*
+ * Tilla — "ledger / dark counter".
+ * Dark surfaces for evening trading, warm off-white text, mono figures, receipt-tape details.
+ * Token names are unchanged from the first design so every screen picks the palette up from here.
+ * Solid fills (brand, danger, momo, accent, ok) are bright; text on them uses the dark `paper` colour.
+ */
 @theme {
-  --color-ink: #14201b;
-  --color-muted: #4b5a53;
-  --color-paper: #f6f4ee;
-  --color-card: #ffffff;
-  --color-line: #d6d2c4;
-  --color-brand: #0e4d3a;
-  --color-brand-ink: #ffffff;
-  --color-brand-soft: #dcefe6;
-  --color-accent: #f5a623;
-  --color-accent-soft: #fff1d6;
-  --color-danger: #b3261e;
-  --color-danger-soft: #fde7e5;
-  --color-warn: #8a5a00;
-  --color-warn-soft: #fff4d4;
-  --color-ok: #1b6b3a;
-  --color-ok-soft: #e2f4e8;
-  --color-momo: #6b3fa0;
-  --color-momo-soft: #f0e8fa;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-ink: #ecebe3;
+  --color-muted: #a3aba6;
+  --color-paper: #0e1110;
+  --color-card: #161a19;
+  --color-raised: #1f2422;
+  --color-line: #2c3330;
+  --color-line-strong: #4a534f;
+  --color-brand: #4fd897;
+  --color-brand-hover: #74e4ae;
+  --color-brand-ink: #06130d;
+  --color-brand-soft: #14301f;
+  --color-accent: #f6b545;
+  --color-accent-hover: #f9c96f;
+  --color-accent-soft: #33280f;
+  --color-danger: #ff7366;
+  --color-danger-hover: #ff9a90;
+  --color-danger-soft: #3a1714;
+  --color-warn: #f3c255;
+  --color-warn-soft: #30260e;
+  --color-ok: #62de94;
+  --color-ok-soft: #10301d;
+  --color-momo: #bda2ff;
+  --color-momo-hover: #d2bfff;
+  --color-momo-soft: #241c3b;
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
 html {
   -webkit-text-size-adjust: 100%;
   background: var(--color-paper);
+  color-scheme: dark;
 }
 
 body {
@@ -48,8 +61,74 @@ button,
   touch-action: manipulation;
 }
 
+input[type="checkbox"] {
+  accent-color: var(--color-brand);
+}
+
+/* Every figure — prices, totals, counts, receipt numbers — sits in the mono face, columns aligned. */
 .tabular {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Small mono caps label, like the header row of a ledger. */
+.ledger-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+/* Dotted leader between a name and its figure: `Water ........ 3.00`. Use on an empty flex child. */
+.dots {
+  flex: 1 1 1.5rem;
+  min-width: 1rem;
+  align-self: flex-end;
+  margin: 0 0.4em 0.35em;
+  border-bottom: 2px dotted var(--color-line-strong);
+}
+
+/* Torn-paper edges for receipts and the basket stub. */
+.tape-edge {
+  --tooth: 12px;
+  mask:
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--tooth) 51% repeat-x,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tooth) 51% repeat-x;
+  padding-block: calc(var(--tooth) / 2 + 0.75rem);
+}
+.tape-edge-top {
+  --tooth: 12px;
+  mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--tooth) 100% repeat-x;
+  padding-top: calc(var(--tooth) / 2 + 0.5rem);
+}
+
+/*
+ * Paper receipt: light tape inside the dark app, and the palette it prints in.
+ * Redefining the tokens on the element re-colours every utility inside it.
+ */
+.paper-tape {
+  --color-ink: #1a1c1a;
+  --color-muted: #5a5f5b;
+  --color-card: #f4f1e8;
+  --color-line: #cfc9b8;
+  --color-line-strong: #9a9483;
+  --color-danger: #a8261c;
+  --color-danger-soft: #f6dcd8;
+  --color-warn: #7a4f00;
+  --color-warn-soft: #f4e6c2;
+  --color-ok: #1b6b3a;
+  --color-ok-soft: #dcefe2;
+  --color-momo: #5e3796;
+  --color-momo-soft: #ebe2f7;
+  --color-brand: #0e4d3a;
+  --color-brand-soft: #d9ebe2;
+}
+.paper-tape {
+  background: var(--color-card);
+  color: var(--color-ink);
 }
 
 .safe-bottom {
@@ -57,7 +136,17 @@ button,
 }
 
 @media print {
+  html,
+  body {
+    background: #fff !important;
+    color-scheme: light;
+  }
   .no-print {
     display: none !important;
+  }
+  .paper-tape {
+    mask: none;
+    box-shadow: none;
+    background: #fff;
   }
 }

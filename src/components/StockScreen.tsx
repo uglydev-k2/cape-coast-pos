@@ -26,7 +26,7 @@ export function StockScreen() {
   return (
     <div className="mx-auto max-w-4xl space-y-3 p-3 md:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-extrabold">Stock</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Stock</h1>
         {isOwner && (
           <div className="flex gap-2">
             <Button onClick={() => setMode({ kind: "receive", product: null })} disabled={!online}>
@@ -50,18 +50,18 @@ export function StockScreen() {
           </Button>
         )}
       </div>
-      <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card">
+      <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-card">
         {list.map((p) => {
           const low = p.stock_on_hand <= p.low_stock_threshold;
           return (
             <li key={p.id}>
-              <button type="button" onClick={() => setMode({ kind: "detail", product: p })} className="flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-paper">
+              <button type="button" onClick={() => setMode({ kind: "detail", product: p })} className="flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-raised">
                 <span className="min-w-0">
                   <span className="block font-bold">{productTitle(p)}</span>
                   <span className="text-sm text-muted">{p.category} · {activeUnits(p).map((u) => unitLabel(u, p.base_unit)).join(" / ")}</span>
                 </span>
                 <span className="shrink-0 text-right">
-                  <span className={`tabular block text-lg font-extrabold ${low ? "text-danger" : ""}`}>
+                  <span className={`tabular block text-lg font-bold ${low ? "text-danger" : ""}`}>
                     {p.stock_on_hand} <span className="text-sm font-semibold">{plural(p.base_unit, p.stock_on_hand)}</span>
                   </span>
                   <span className="text-xs text-muted">{stockBreakdown(p, p.stock_on_hand)}</span>
@@ -127,7 +127,7 @@ function ProductDetail({ product, onClose, onAction }: { product: Product; onClo
       <div className="space-y-4">
         <Card>
           <p className="text-sm text-muted">On hand (this phone&apos;s view)</p>
-          <p className="tabular text-3xl font-extrabold">
+          <p className="tabular text-3xl font-bold">
             {product.stock_on_hand} {plural(product.base_unit, product.stock_on_hand)}
           </p>
           <p className="text-muted">{stockBreakdown(product, product.stock_on_hand)} · low-stock alert at {product.low_stock_threshold}</p>
@@ -263,7 +263,7 @@ function ReceiveForm({ initial, onClose }: { initial: Product | null; onClose: (
             <legend className="mb-1 text-sm font-semibold">Received as</legend>
             <div className="flex flex-wrap gap-2">
               {units.map((u) => (
-                <button key={u.id} type="button" aria-pressed={unit?.id === u.id} onClick={() => setUnitId(u.id)} className={`min-h-12 rounded-xl border-2 px-4 font-bold ${unit?.id === u.id ? "border-brand bg-brand text-white" : "border-line bg-card"}`}>
+                <button key={u.id} type="button" aria-pressed={unit?.id === u.id} onClick={() => setUnitId(u.id)} className={`min-h-12 rounded-lg border-2 px-4 font-bold ${unit?.id === u.id ? "border-brand bg-brand text-brand-ink" : "border-line bg-card"}`}>
                   {unitLabel(u, product.base_unit)}
                 </button>
               ))}
@@ -275,7 +275,7 @@ function ReceiveForm({ initial, onClose }: { initial: Product | null; onClose: (
           <Stepper label="Quantity received" value={qty} min={1} onChange={setQty} />
         </div>
         {product && unit && (
-          <p className="rounded-xl bg-ok-soft p-3 text-center text-xl font-extrabold text-ok" aria-live="polite">
+          <p className="rounded-lg bg-ok-soft p-3 text-center text-xl font-bold text-ok" aria-live="polite">
             {receivePreview(qty, unit, product.base_unit)}
           </p>
         )}
@@ -330,7 +330,7 @@ function AdjustForm({ product, onClose }: { product: Product; onClose: () => voi
           <span className="text-sm font-semibold">{kind === "damage" ? `${plural(product.base_unit, 2)} removed` : `${plural(product.base_unit, 2)} counted on shelf`}</span>
           <Stepper label={kind === "damage" ? "Quantity removed" : "Quantity counted"} value={qty} min={0} onChange={setQty} />
         </div>
-        <p className="rounded-xl bg-paper p-3 text-center text-lg font-bold" aria-live="polite">
+        <p className="rounded-lg bg-paper p-3 text-center text-lg font-bold" aria-live="polite">
           {product.stock_on_hand} → {product.stock_on_hand + delta} {plural(product.base_unit, product.stock_on_hand + delta)} ({delta >= 0 ? "+" : ""}{delta})
         </p>
         <Field label="Reason (required)" hint="E.g. “3 bottles burst”, “Monthly count”.">
@@ -441,7 +441,7 @@ function ProductEditor({ product, onClose }: { product: Product | null; onClose:
           <h3 className="mb-2 font-bold">Selling units, conversions and approved prices (GH₵)</h3>
           <ul className="space-y-2">
             {units.map((u, i) => (
-              <li key={u.id ?? i} className="rounded-xl border-2 border-line bg-card p-3">
+              <li key={u.id ?? i} className="rounded-lg border-2 border-line bg-card p-3">
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                   <Field label="Unit name">{(id) => <input id={id} className={inputClass} value={u.is_base ? baseUnit : u.name} disabled={u.is_base} onChange={(e) => set(i, { name: e.target.value })} placeholder="carton" />}</Field>
                   <Field label={`${plural(baseUnit || "unit", 2)} in it`}>

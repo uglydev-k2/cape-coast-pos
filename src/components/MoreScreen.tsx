@@ -23,7 +23,7 @@ export function MoreScreen() {
   const owing = customers.filter((c) => c.balance > 0).length;
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-3 md:p-4">
-      <h1 className="text-2xl font-extrabold">More</h1>
+      <h1 className="text-2xl font-bold tracking-tight">More</h1>
       <Card>
         <p className="font-bold">{me?.display_name}</p>
         <p className="text-muted">
@@ -39,7 +39,7 @@ export function MoreScreen() {
       <button
         type="button"
         onClick={() => setView("customers")}
-        className="flex min-h-20 w-full items-center justify-between gap-3 rounded-2xl border-2 border-ink/80 bg-card p-4 text-left hover:bg-paper"
+        className="flex min-h-20 w-full items-center justify-between gap-3 rounded-lg border border-line-strong bg-card p-4 text-left hover:bg-raised"
       >
         <span>
           <span className="block text-lg font-bold">Customer book</span>
@@ -51,7 +51,7 @@ export function MoreScreen() {
               : `${owing} customer${owing === 1 ? "" : "s"} owe${owing === 1 ? "s" : ""} you`}
           </span>
         </span>
-        <span className="tabular shrink-0 text-xl font-extrabold">{customers.length ? formatGHS(owed) : "›"}</span>
+        <span className="tabular shrink-0 text-xl font-bold">{customers.length ? formatGHS(owed) : "›"}</span>
       </button>
       <PhoneCard />
       {isOwner && <ShopCard />}
@@ -78,7 +78,7 @@ function PhoneCard() {
       >
         Download latest prices &amp; stock
       </Button>
-      <label className="flex min-h-12 items-center justify-between gap-3 rounded-xl border-2 border-line p-3 font-semibold">
+      <label className="flex min-h-12 items-center justify-between gap-3 rounded-lg border-2 border-line p-3 font-semibold">
         <span>
           Practise offline
           <span className="block text-sm font-normal text-muted">Behave as if there is no internet (for training and demos). Sales save on this phone.</span>
@@ -86,7 +86,7 @@ function PhoneCard() {
         <input type="checkbox" role="switch" aria-label="Practise offline" className="h-7 w-7 shrink-0" checked={practiceOffline} onChange={(e) => setPracticeOffline(e.target.checked)} />
       </label>
       {shop?.is_demo && (
-        <label className="flex min-h-12 items-center justify-between gap-3 rounded-xl border-2 border-dashed border-warn p-3 font-semibold">
+        <label className="flex min-h-12 items-center justify-between gap-3 rounded-lg border-2 border-dashed border-warn p-3 font-semibold">
           <span>
             Demo: lose the next server reply
             <span className="block text-sm font-normal text-muted">The next upload reaches the server but the phone pretends it never heard back. Retrying must not double-count.</span>
@@ -182,7 +182,7 @@ function StaffCard() {
         ))}
       </ul>
       <form
-        className="space-y-3 rounded-xl border border-line p-3"
+        className="space-y-3 rounded-lg border border-line p-3"
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);

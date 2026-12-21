@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState } from "react";
 import { usePos } from "./PosProvider";
 import { useBasket } from "./BasketProvider";
-import { Badge, Button, Field, Notice, Segmented, Sheet, Stepper, inputClass } from "./ui";
+import { Badge, Button, Field, Icon, LedgerRow, Notice, Segmented, Sheet, Stepper, inputClass } from "./ui";
 import { ReceiptView } from "./ReceiptView";
 import { formatGHS, parseCedis, quickTenders, toCedisInput } from "@/lib/money";
 import { activeUnits, itemLabel, plural, productTitle, stockBreakdown, unitLabel } from "@/lib/units";
@@ -71,15 +71,18 @@ export function SellScreen({ goTo }: { goTo: (t: Tab) => void }) {
           <button
             type="button"
             onClick={() => setBasketOpen(true)}
-            className="flex min-h-14 w-full items-center justify-between rounded-2xl bg-ink px-4 text-white shadow-xl"
+            className="tape-edge-top flex min-h-16 w-full items-center justify-between rounded-b-lg bg-ink px-4 pb-2.5 text-paper shadow-[0_-8px_30px_rgba(0,0,0,0.6)]"
             aria-label={`Open basket: ${basket.itemCount} items, total ${formatGHS(basket.total)}`}
           >
             <span className="flex items-center gap-2 text-base font-bold">
-              <span className="rounded-full bg-accent px-2.5 py-0.5 text-ink">{basket.itemCount}</span>
+              <span className="tabular rounded bg-paper px-2 py-0.5 text-sm text-ink">{basket.itemCount}</span>
               Basket
               {basket.state.payment.momoWaitingSince && <Badge tone="momo">MoMo pending</Badge>}
             </span>
-            <span className="tabular text-lg font-extrabold">{formatGHS(basket.total)} ›</span>
+            <span className="flex items-center gap-1">
+              <span className="tabular text-xl font-bold">{formatGHS(basket.total)}</span>
+              <Icon name="chevron" size={20} />
+            </span>
           </button>
         </div>
       )}
@@ -109,7 +112,10 @@ export function SellScreen({ goTo }: { goTo: (t: Tab) => void }) {
             </Notice>
           )}
           {receipt.payment.method === "cash" && (
-            <p className="mb-3 text-center text-2xl font-extrabold">Give change: {formatGHS(receipt.payment.change_given)}</p>
+            <div className="mb-4 rounded-lg border-2 border-ok bg-ok-soft px-4 py-3 text-center">
+              <p className="ledger-label !text-ok">Give change</p>
+              <p className="tabular text-3xl font-bold text-ok">{formatGHS(receipt.payment.change_given)}</p>
+            </div>
           )}
           <ReceiptView r={receipt} />
         </Sheet>
@@ -152,26 +158,30 @@ function Catalogue() {
         <label htmlFor="product-search" className="sr-only">
           Search products
         </label>
+        <div className="relative">
+        <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
         <input
           id="product-search"
           type="search"
           placeholder="Search: water, milk, soap…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          className={`${inputClass} text-lg`}
+          className={`${inputClass} pl-11 text-lg`}
           autoComplete="off"
         />
+        </div>
         {!q && (
           <div className="mt-2 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Product groups">
-            {[...(hasFav ? [{ id: "fav", label: "★ Favourites" }] : []), { id: "all", label: "All" }, ...categories.map((c) => ({ id: c, label: c }))].map((c) => (
+            {[...(hasFav ? [{ id: "fav", label: "Favourites" }] : []), { id: "all", label: "All" }, ...categories.map((c) => ({ id: c, label: c }))].map((c) => (
               <button
                 key={c.id}
                 type="button"
                 role="tab"
                 aria-selected={effectiveCat === c.id}
                 onClick={() => setCat(c.id)}
-                className={`min-h-10 shrink-0 rounded-full border-2 px-4 text-sm font-semibold ${effectiveCat === c.id ? "border-brand bg-brand text-white" : "border-line bg-card text-ink"}`}
+                className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-md border px-3.5 text-sm font-semibold ${effectiveCat === c.id ? "border-brand bg-brand text-brand-ink" : "border-line bg-card text-muted hover:text-ink"}`}
               >
+                {c.id === "fav" && <Icon name="star" size={16} />}
                 {c.label}
               </button>
             ))}
@@ -179,7 +189,7 @@ function Catalogue() {
         )}
       </div>
       {shown.length === 0 && <p className="p-6 text-center text-muted">{live.length ? "No products match." : "No products yet. The owner can add them under Stock."}</p>}
-      <ul className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-2 lg:grid-cols-3">
         {shown.map((p) => {
           const units = activeUnits(p);
           const low = p.stock_on_hand <= p.low_stock_threshold;
@@ -190,18 +200,23 @@ function Catalogue() {
                 type="button"
                 onClick={() => (single ? add(p, single.id, Object.keys(single.prices)[0] as PriceTier) : setPicking(p))}
                 disabled={p.stock_on_hand <= 0}
-                className="flex h-full min-h-24 w-full flex-col items-start gap-1 rounded-2xl border-2 border-line bg-card p-3 text-left hover:border-brand disabled:opacity-55"
+                className="group flex h-full min-h-24 w-full flex-col items-start gap-1.5 rounded-lg border border-line bg-card p-3 text-left transition-colors hover:border-brand hover:bg-raised active:bg-brand-soft disabled:opacity-45"
               >
-                <span className="text-lg font-bold leading-tight">{p.name}</span>
-                {p.variant && <span className="rounded-md bg-ink px-2 py-0.5 text-sm font-bold text-white">{p.variant}</span>}
-                <span className="mt-auto flex w-full flex-wrap items-center justify-between gap-1 text-sm">
-                  <span className={low ? "font-bold text-danger" : "text-muted"}>
-                    {p.stock_on_hand <= 0 ? "Out of stock" : `${p.stock_on_hand} ${plural(p.base_unit, p.stock_on_hand)} left`}
+                <span className="text-lg font-semibold leading-tight">{p.name}</span>
+                {p.variant && <span className="tabular rounded border border-line-strong px-1.5 py-0.5 text-xs font-semibold text-ink">{p.variant}</span>}
+                <span className="mt-auto w-full pt-1">
+                  <span className="tabular block font-semibold text-brand">
+                    {units.map((u) => (u.base_qty === 1 ? u.prices.retail : null)).find(Boolean) ? (
+                      <>
+                        <span className="text-lg">{formatGHS(units.find((u) => u.base_qty === 1)!.prices.retail!)}</span>
+                        <span className="whitespace-nowrap text-sm text-muted"> / {p.base_unit}</span>
+                      </>
+                    ) : (
+                      `${units.length} unit${units.length === 1 ? "" : "s"}`
+                    )}
                   </span>
-                  <span className="font-semibold">
-                    {units.map((u) => (u.base_qty === 1 ? u.prices.retail : null)).find(Boolean)
-                      ? `${formatGHS(units.find((u) => u.base_qty === 1)!.prices.retail!)} / ${p.base_unit}`
-                      : `${units.length} unit${units.length === 1 ? "" : "s"}`}
+                  <span className={`block border-t border-dashed border-line pt-1 font-mono text-xs ${low ? "font-bold text-danger" : "text-muted"}`}>
+                    {p.stock_on_hand <= 0 ? "Out of stock" : `${p.stock_on_hand} ${plural(p.base_unit, p.stock_on_hand)} left`}
                   </span>
                 </span>
               </button>
@@ -227,14 +242,14 @@ function UnitPicker({ product, onClose, onPick }: { product: Product; onClose: (
   return (
     <Sheet title={productTitle(product)} onClose={onClose}>
       <p className="mb-3 text-sm text-muted">
-        In stock: <strong className="text-ink">{product.stock_on_hand} {plural(product.base_unit, product.stock_on_hand)}</strong> ({stockBreakdown(product, product.stock_on_hand)})
+        In stock: <strong className="tabular text-ink">{product.stock_on_hand} {plural(product.base_unit, product.stock_on_hand)}</strong> ({stockBreakdown(product, product.stock_on_hand)})
       </p>
       <ul className="flex flex-col gap-3">
         {activeUnits(product).map((u) => {
           const enough = product.stock_on_hand >= u.base_qty;
           return (
-            <li key={u.id} className="rounded-2xl border-2 border-line bg-card p-3">
-              <p className="mb-2 flex items-center gap-2 text-lg font-extrabold">
+            <li key={u.id} className="rounded-lg border border-line bg-card p-3">
+              <p className="mb-2 flex items-center gap-2 text-lg font-bold">
                 <UnitChip baseQty={u.base_qty} label={unitLabel(u, product.base_unit)} />
                 {!enough && <Badge tone="danger">not enough stock</Badge>}
               </p>
@@ -242,8 +257,8 @@ function UnitPicker({ product, onClose, onPick }: { product: Product; onClose: (
                 {(["retail", "wholesale"] as const).map((tier) =>
                   u.prices[tier] ? (
                     <Button key={tier} variant={tier === "retail" ? "primary" : "secondary"} size="lg" disabled={!enough} onClick={() => onPick(u.id, tier)} className="flex-col !gap-0">
-                      <span className="text-xs font-semibold uppercase opacity-90">{tier}</span>
-                      <span className="tabular">{formatGHS(u.prices[tier])}</span>
+                      <span className="font-mono text-[11px] font-semibold uppercase tracking-wider opacity-80">{tier}</span>
+                      <span className="tabular text-xl font-bold">{formatGHS(u.prices[tier])}</span>
                     </Button>
                   ) : null,
                 )}
@@ -259,7 +274,7 @@ function UnitPicker({ product, onClose, onPick }: { product: Product; onClose: (
 /** Visually distinct chip: multi-unit packs are dark, single pieces are light. */
 export function UnitChip({ baseQty, label }: { baseQty: number; label: string }) {
   return (
-    <span className={`inline-flex items-center rounded-lg px-2 py-0.5 text-sm font-extrabold uppercase tracking-wide ${baseQty > 1 ? "bg-ink text-white" : "border-2 border-ink text-ink"}`}>
+    <span className={`inline-flex items-center rounded px-2 py-0.5 font-mono text-[13px] font-bold uppercase tracking-wide ${baseQty > 1 ? "bg-ink text-paper" : "border-2 border-ink text-ink"}`}>
       {label}
     </span>
   );
@@ -330,8 +345,8 @@ function BasketPanel({ onDone }: { onDone: (r: Receipt) => void }) {
   if (resolved.length === 0) {
     return (
       <div className="p-4">
-        <h2 className="text-lg font-bold">Basket</h2>
-        <p className="mt-2 text-muted">Empty. Tap a product to add it.</p>
+        <h2 className="ledger-label">Basket</h2>
+        <p className="mt-3 border-y border-dashed border-line-strong py-6 text-center text-muted">Empty. Tap a product to add it.</p>
       </div>
     );
   }
@@ -339,7 +354,7 @@ function BasketPanel({ onDone }: { onDone: (r: Receipt) => void }) {
   return (
     <div className="flex flex-col gap-3 p-1 md:p-4">
       <div className="flex items-center justify-between">
-        <h2 className="hidden text-lg font-bold md:block">Basket</h2>
+        <h2 className="ledger-label hidden md:block">Basket</h2>
         {confirmClear ? (
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold">Clear all items?</span>
@@ -353,19 +368,19 @@ function BasketPanel({ onDone }: { onDone: (r: Receipt) => void }) {
         )}
       </div>
 
-      <ul className="flex flex-col gap-2" aria-label="Basket lines">
+      <ul className="flex flex-col divide-y divide-dashed divide-line-strong border-y border-dashed border-line-strong" aria-label="Basket lines">
         {resolved.map((r) => {
           const short = shortages.find((s) => s.product_id === r.product.id);
           return (
-            <li key={r.line.key} className={`rounded-xl border-2 bg-card p-3 ${short ? "border-danger" : "border-line"}`}>
+            <li key={r.line.key} className={`py-3 ${short ? "-mx-2 rounded-md bg-danger-soft px-2" : ""}`}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="font-bold leading-tight">{productTitle(r.product)}</p>
+                  <p className="font-semibold leading-tight">{productTitle(r.product)}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-1">
                     <UnitChip baseQty={r.unit.base_qty} label={unitLabel(r.unit, r.product.base_unit)} />
                     {r.line.tier !== "retail" && <Badge tone={r.line.tier === "custom" ? "warn" : "brand"}>{r.line.tier}</Badge>}
                   </div>
-                  <p className="mt-1 text-sm text-muted">
+                  <p className="tabular mt-1 text-sm text-muted">
                     {r.unitPrice === null ? <span className="font-bold text-danger">No {r.line.tier} price — change tier</span> : `${formatGHS(r.unitPrice)} each`}
                   </p>
                 </div>
@@ -375,7 +390,7 @@ function BasketPanel({ onDone }: { onDone: (r: Receipt) => void }) {
               </div>
               <div className="mt-2 flex items-center justify-between gap-2">
                 <Stepper label={`Quantity of ${itemLabel(r.product, r.unit)}`} value={r.line.quantity} min={1} onChange={(n) => basket.setQty(r.line.key, n)} />
-                <span className="tabular text-lg font-extrabold">{formatGHS(r.lineTotal)}</span>
+                <span className="tabular text-lg font-bold">{formatGHS(r.lineTotal)}</span>
               </div>
               <TierControl line={r} disabled={!!state.payment.momoWaitingSince} />
               {short && (
@@ -388,9 +403,9 @@ function BasketPanel({ onDone }: { onDone: (r: Receipt) => void }) {
         })}
       </ul>
 
-      <div className="flex items-center justify-between rounded-xl bg-ink px-4 py-3 text-white">
-        <span className="text-lg font-semibold">Total · {basket.itemCount} item{basket.itemCount === 1 ? "" : "s"}</span>
-        <span className="tabular text-2xl font-extrabold">{formatGHS(total)}</span>
+      <div className="flex items-baseline justify-between border-b-4 border-double border-line-strong pb-2">
+        <span className="font-mono text-sm font-semibold uppercase tracking-wider text-muted">Total · {basket.itemCount} item{basket.itemCount === 1 ? "" : "s"}</span>
+        <span className="tabular text-3xl font-bold">{formatGHS(total)}</span>
       </div>
 
       {!method && (
@@ -410,9 +425,9 @@ function BasketPanel({ onDone }: { onDone: (r: Receipt) => void }) {
       )}
 
       {method === "cash" && (
-        <div className="flex flex-col gap-3 rounded-xl border-2 border-brand bg-card p-3">
+        <div className="flex flex-col gap-3 rounded-lg border border-brand/60 bg-card p-3">
           <div className="flex items-center justify-between">
-            <h3 className="font-bold">Cash payment</h3>
+            <h3 className="ledger-label !text-brand">Cash payment</h3>
             <Button size="sm" variant="ghost" onClick={() => basket.setPayment({ method: null, tenderedText: "" })}>
               Change method
             </Button>
@@ -435,7 +450,7 @@ function BasketPanel({ onDone }: { onDone: (r: Receipt) => void }) {
             </p>
           )}
           {change !== null && (
-            <p className="text-2xl font-extrabold text-ok" aria-live="polite">
+            <p className="tabular text-2xl font-bold text-ok" aria-live="polite">
               Change: {formatGHS(change)}
             </p>
           )}
@@ -483,9 +498,9 @@ function MomoPanel({ total, busy, onComplete, blocked }: { total: number; busy: 
   const p = basket.state.payment;
   const waiting = !!p.momoWaitingSince;
   return (
-    <div className="flex flex-col gap-3 rounded-xl border-2 border-momo bg-momo-soft p-3">
+    <div className="flex flex-col gap-3 rounded-lg border border-momo/60 bg-momo-soft p-3">
       <div className="flex items-center justify-between">
-        <h3 className="font-bold text-momo">Mobile Money</h3>
+        <h3 className="ledger-label !text-momo">Mobile Money</h3>
         {!waiting && (
           <Button size="sm" variant="ghost" onClick={() => basket.setPayment({ method: null })}>
             Change method
@@ -516,7 +531,12 @@ function MomoPanel({ total, busy, onComplete, blocked }: { total: number; busy: 
             {(id) => <input id={id} className={inputClass} value={p.momoReference} onChange={(e) => basket.setPayment({ momoReference: e.target.value.slice(0, 60) })} placeholder="Transaction ID from the SMS" />}
           </Field>
           <Button size="lg" variant="momo" onClick={onComplete} disabled={busy || blocked}>
-            {busy ? "Saving…" : `✓ Money received in shop wallet · ${formatGHS(total)}`}
+            {busy ? "Saving…" : (
+              <>
+                <Icon name="check" />
+                {`Money received in shop wallet · ${formatGHS(total)}`}
+              </>
+            )}
           </Button>
           <Button variant="ghost" onClick={() => basket.setPayment({ momoWaitingSince: null, momoReference: "", method: null })}>
             Cancel MoMo (money did not arrive)
@@ -542,7 +562,7 @@ function BookPanel({ total, busy, onComplete, blocked }: { total: number; busy: 
 
   const header = (
     <div className="flex items-center justify-between">
-      <h3 className="font-bold">Book: pay later</h3>
+      <h3 className="ledger-label !text-accent">Book: pay later</h3>
       <Button size="sm" variant="ghost" onClick={() => basket.setPayment({ method: null, customerId: null, overLimitOk: false })}>
         Change method
       </Button>
@@ -551,7 +571,7 @@ function BookPanel({ total, busy, onComplete, blocked }: { total: number; busy: 
 
   if (adding) {
     return (
-      <div className="flex flex-col gap-3 rounded-xl border-2 border-accent bg-accent-soft p-3">
+      <div className="flex flex-col gap-3 rounded-lg border border-accent/60 bg-accent-soft p-3">
         {header}
         <CustomerForm
           onCancel={() => setAdding(false)}
@@ -571,7 +591,7 @@ function BookPanel({ total, busy, onComplete, blocked }: { total: number; busy: 
       .sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name))
       .slice(0, 8);
     return (
-      <div className="flex flex-col gap-3 rounded-xl border-2 border-accent bg-accent-soft p-3">
+      <div className="flex flex-col gap-3 rounded-lg border border-accent/60 bg-accent-soft p-3">
         {header}
         <p>Who is taking these goods on book?</p>
         {customers.length > 0 && (
@@ -583,13 +603,13 @@ function BookPanel({ total, busy, onComplete, blocked }: { total: number; busy: 
               <button
                 type="button"
                 onClick={() => basket.setPayment({ customerId: c.id, overLimitOk: false })}
-                className="flex min-h-14 w-full items-center justify-between gap-2 rounded-xl border-2 border-line bg-card px-3 text-left hover:border-ink"
+                className="flex min-h-14 w-full items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 text-left hover:border-accent"
               >
                 <span className="min-w-0">
                   <span className="block truncate font-bold">{c.name}</span>
                   <span className="block text-sm text-muted">{formatPhone(c.phone) || "No phone"}</span>
                 </span>
-                <span className="shrink-0 text-right text-sm font-semibold">
+                <span className="tabular shrink-0 text-right text-sm font-semibold">
                   {c.active ? owesText(c.balance) : <Badge tone="danger">Book stopped</Badge>}
                 </span>
               </button>
@@ -607,9 +627,9 @@ function BookPanel({ total, busy, onComplete, blocked }: { total: number; busy: 
   const after = chosen.balance + total;
   const over = after > chosen.credit_limit;
   return (
-    <div className="flex flex-col gap-3 rounded-xl border-2 border-accent bg-accent-soft p-3">
+    <div className="flex flex-col gap-3 rounded-lg border border-accent/60 bg-accent-soft p-3">
       {header}
-      <div className="rounded-xl bg-card p-3">
+      <div className="rounded-lg bg-card p-3">
         <div className="flex items-start justify-between gap-2">
           <span>
             <span className="block text-lg font-bold">{chosen.name}</span>
@@ -619,12 +639,12 @@ function BookPanel({ total, busy, onComplete, blocked }: { total: number; busy: 
             Change
           </Button>
         </div>
-        <dl className="mt-2 space-y-1 text-base">
-          <div className="flex justify-between"><dt>Owes now</dt><dd className="tabular">{formatGHS(chosen.balance)}</dd></div>
-          <div className="flex justify-between"><dt>This sale</dt><dd className="tabular">+ {formatGHS(total)}</dd></div>
-          <div className="flex justify-between text-lg font-extrabold"><dt>Will owe</dt><dd className="tabular">{formatGHS(after)}</dd></div>
-          <div className="flex justify-between text-sm text-muted"><dt>Credit limit</dt><dd className="tabular">{formatGHS(chosen.credit_limit)}</dd></div>
-        </dl>
+        <div className="mt-2 space-y-1 text-base">
+          <LedgerRow label="Owes now" value={formatGHS(chosen.balance)} />
+          <LedgerRow label="This sale" value={`+ ${formatGHS(total)}`} />
+          <LedgerRow className="border-t border-dashed border-line-strong pt-1 text-lg font-bold" label="Will owe" value={formatGHS(after)} />
+          <LedgerRow className="text-sm text-muted" label="Credit limit" value={formatGHS(chosen.credit_limit)} />
+        </div>
       </div>
       {!chosen.active ? (
         <Notice tone="danger">Selling on book to {chosen.name} is stopped. Allow it again from More → Customer book.</Notice>

@@ -27,9 +27,9 @@ export function SyncBadge({ r }: { r: Receipt }) {
 /** On-screen receipt. Everything shown comes from the saved snapshot, never the live catalogue. */
 export function ReceiptView({ r }: { r: Receipt }) {
   return (
-    <article className="mx-auto w-full max-w-sm rounded-xl border border-line bg-card p-4 font-mono text-[15px] leading-snug" aria-label={`Receipt ${receiptName(r)}`}>
-      <header className="border-b border-dashed border-ink/40 pb-2 text-center">
-        <p className="font-sans text-base font-bold">{r.shop_name}</p>
+    <article className="paper-tape tape-edge mx-auto w-full max-w-sm px-4 font-mono text-[15px] leading-snug shadow-[0_8px_30px_rgba(0,0,0,0.5)]" aria-label={`Receipt ${receiptName(r)}`}>
+      <header className="border-b border-dashed border-line-strong pb-2 text-center">
+        <p className="font-sans text-lg font-bold uppercase tracking-wide">{r.shop_name}</p>
         <p>{r.receipt_no ? `Receipt #${r.receipt_no} · ${r.receipt_code}` : `Receipt code ${r.receipt_code}`}</p>
         <p>{formatAccra(r.sold_at)}</p>
         <p>Cashier: {r.cashier_name}</p>
@@ -38,7 +38,7 @@ export function ReceiptView({ r }: { r: Receipt }) {
           {r.status === "reversed" && <Badge tone="danger">Reversed</Badge>}
         </div>
       </header>
-      <ul className="divide-y divide-dashed divide-ink/20 py-1">
+      <ul className="divide-y divide-dashed divide-line py-1">
         {r.lines.map((l) => (
           <li key={l.line_no} className="py-1.5">
             <p className="font-sans font-semibold">
@@ -46,7 +46,7 @@ export function ReceiptView({ r }: { r: Receipt }) {
               {l.variant ? ` ${l.variant}` : ""}
             </p>
             <div className="flex justify-between gap-2">
-              <span>
+              <span className="min-w-0">
                 {l.quantity} × {l.unit_base_qty === 1 ? `1 ${l.base_unit}` : `${l.unit_name} of ${l.unit_base_qty}`} @ {formatGHS(l.unit_price)}
                 {l.price_tier !== "retail" && <span className="font-sans text-xs font-bold uppercase"> {l.price_tier}</span>}
               </span>
@@ -60,8 +60,8 @@ export function ReceiptView({ r }: { r: Receipt }) {
           </li>
         ))}
       </ul>
-      <footer className="border-t border-dashed border-ink/40 pt-2">
-        <div className="flex justify-between text-lg font-bold">
+      <footer className="border-t border-dashed border-line-strong pt-2">
+        <div className="flex justify-between border-b-4 border-double border-line-strong pb-1 text-xl font-bold">
           <span>TOTAL</span>
           <span className="tabular">{formatGHS(r.total)}</span>
         </div>
@@ -107,7 +107,7 @@ export function ReceiptView({ r }: { r: Receipt }) {
             </p>
           </div>
         )}
-        <p className="mt-2 text-center text-xs text-muted">Thank you · Tilla</p>
+        <p className="mt-3 text-center text-xs tracking-widest text-muted">*** THANK YOU · TILLA ***</p>
       </footer>
     </article>
   );
